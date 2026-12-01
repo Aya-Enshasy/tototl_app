@@ -14,6 +14,7 @@ import 'package:tototl_app/features/pilot/screens/drones/my_drones_screen.dart';
 import 'package:tototl_app/features/pilot/screens/licenses/pilot_licenses_screen.dart';
 import 'package:tototl_app/features/pilot/screens/contract/pilot_contracts_screen.dart';
 import 'package:tototl_app/features/payments/screens/payment_history_screen.dart';
+import 'package:tototl_app/features/wallet/screens/pilot_wallet_screen.dart';
 import 'package:tototl_app/features/payments/services/payment_service.dart';
 import 'package:tototl_app/features/subscriptions/screens/subscription_center_screen.dart';
 import 'legal_identity_screen.dart';
@@ -316,6 +317,17 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                               onTap: () => _go(const SubscriptionCenterScreen()),
                             ),
                             const _SoftDivider(),
+                            if (!widget.isCompany) ...[
+                              _SettingsRow(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: AppLanguage.locale.value.languageCode == 'ar' ? 'محفظتي' : 'My Wallet',
+                                subtitle: AppLanguage.locale.value.languageCode == 'ar'
+                                    ? 'الرصيد المتاح وطلبات السحب'
+                                    : 'Available balance and withdrawals',
+                                onTap: () => _go(const PilotWalletScreen()),
+                              ),
+                              const _SoftDivider(),
+                            ],
                             _SettingsRow(
                               icon: Icons.receipt_long_outlined,
                               title: AppLanguage.text('Payment History'),

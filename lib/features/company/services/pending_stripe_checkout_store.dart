@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -168,5 +169,95 @@ class PendingStripeAttemptStore {
   static Future<void> clear(int contractId) async {
     final key = await _key(contractId);
     if (key != null) await _storage.delete(key: key);
+  }
+}
+
+/// Crash-safe guard for a funding POST whose response may be lost. Unlike a
+/// pending attempt ID this marker can exist when the backend did not return
+/// an ID at all (503, timeout, broken connection). It is per-account and must
+/// not expire automatically: only an authoritative server state may clear it.
+class PendingStripeUncertainStore {
+  PendingStripeUncertainStore._();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+
+  static Future<String?> _key(int contractId) async {
+    final userId = await UserSessionStorage.getUserId();
+    if (userId == null || userId <= 0) return null;
+    return 'tototl_funding_unknown_v1_${userId}_$contractId';
+  }
+
+  static Future<bool> read(int contractId) async {
+    final key = await _key(contractId);
+    if (key == null) return false;
+    try { return await _storage.read(key: key) == '1'; } catch (_) { return true; }
+  }
+
+  /// Throws when encrypted storage is unavailable: we must not start an
+  /// automatic financial attempt without recording the unknown-result guard.
+  static Future<void> mark(int contractId) async {
+    final key = await _key(contractId);
+    if (key == null) throw StateError('No authenticated account for checkout.');
+    await _storage.write(key: key, value: '1');
+  }
+
+  static Future<void> clear(int contractId) async {
+    final key = await _key(contractId);
+    if (key != null) await _storage.delete(key: key);
+  }
+}
+
+
+/// One durable idempotency identity per company/contract funding attempt.
+/// /fund now replays the SAME attempt when this key is re-used after 503.
+/// The key MUST be persisted before POST; only a final server response with
+/// retry_allowed (or confirmed settlement) permits clearing it.
+class PendingStripeIdempotencyStore {
+  PendingStripeIdempotencyStore._();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static final Map<String, Future<String>> _creating = {};
+
+  static Future<String> _key(int contractId) async {
+    final userId = await UserSessionStorage.getUserId();
+    if (userId == null || userId <= 0 || contractId <= 0) {
+      throw StateError('Sign in to prepare Stripe checkout.');
+    }
+    return 'tototl_funding_idempotency_v1_${userId}_$contractId';
+  }
+
+  static bool isValid(String? value) => value != null &&
+      RegExp(r'^[A-Za-z0-9_-]{8,120}$').hasMatch(value);
+
+  static Future<String?> read(int contractId) async {
+    final key = await _key(contractId);
+    final value = await _storage.read(key: key);
+    return isValid(value) ? value : null;
+  }
+
+  static Future<String> getOrCreate(int contractId) async {
+    final key = await _key(contractId);
+    if (_creating.containsKey(key)) return _creating[key]!;
+    final task = _createOnce(key);
+    _creating[key] = task;
+    try { return await task; }
+    finally { if (identical(_creating[key], task)) _creating.remove(key); }
+  }
+
+  static Future<String> _createOnce(String key) async {
+    final existing = await _storage.read(key: key);
+    if (isValid(existing)) return existing!;
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final uuid = '${hex.substring(0,8)}-${hex.substring(8,12)}-'
+        '${hex.substring(12,16)}-${hex.substring(16,20)}-${hex.substring(20)}';
+    await _storage.write(key: key, value: uuid);
+    return uuid;
+  }
+
+  static Future<void> clear(int contractId) async {
+    final key = await _key(contractId);
+    await _storage.delete(key: key);
   }
 }

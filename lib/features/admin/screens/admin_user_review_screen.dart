@@ -155,6 +155,10 @@ class _AdminUserReviewScreenState
     });
 
     if (result == null) {
+      if (widget.controller.lastActionStateConflict) {
+        final fresh = widget.controller.latestUser(_user.id);
+        if (fresh != null) setState(() => _user = fresh);
+      }
       _showSnack(
         widget.controller.errorMessage ??
             'Unable to complete this action.',
@@ -164,6 +168,21 @@ class _AdminUserReviewScreenState
     }
 
     _showSnack(successFallback);
+  }
+
+  Future<void> _refreshStatus() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final updated = await widget.controller.refreshAccountStatus(_user.id);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (updated != null) _user = updated;
+    });
+    _showSnack(updated == null
+        ? 'Unable to verify the account status. Actions remain locked.'
+        : 'Account status refreshed. Review the available actions.',
+      error: updated == null);
   }
 
   void _openHistory() {
@@ -217,8 +236,8 @@ class _AdminUserReviewScreenState
                     ),
                   ),
                   trailing: AdminRoundButton(
-                    icon: Icons.history_rounded,
-                    onTap: _openHistory,
+                    icon: Icons.refresh_rounded,
+                    onTap: _refreshStatus,
                   ),
                 ),
                 Expanded(
@@ -285,6 +304,17 @@ class _AdminUserReviewScreenState
                         ),
                       ),
                       ...widget.details,
+                      if (widget.controller.needsStatusRefresh(_user.id))
+                        Card(
+                          color: AdminColors.dangerSoft,
+                          child: Padding(padding: const EdgeInsets.all(12),
+                            child: Column(children: [
+                              const Text('Account state changed on the server. '
+                                'Refresh status before choosing another action.'),
+                              TextButton.icon(onPressed: _busy ? null : _refreshStatus,
+                                icon: const Icon(Icons.refresh), label: const Text('Refresh status')),
+                            ])),
+                        ),
                       const SizedBox(height: 14),
                       _HistoryShortcut(
                         onTap: _openHistory,
@@ -300,7 +330,7 @@ class _AdminUserReviewScreenState
               bottom: 10,
               child: _ActionDock(
                 user: _user,
-                busy: _busy,
+                busy: _busy || widget.controller.needsStatusRefresh(_user.id),
                 onApprove: _approve,
                 onReject: _reject,
                 onSuspend: _suspend,

@@ -312,6 +312,7 @@ class _ApplicationDetailsScreenState extends State<ApplicationDetailsScreen> {
             companyUserId: target.userId,
             companyName: companyName,
             companyPhotoUrl: target.photoUrl,
+            contractId: _contract?.id,
           ),
         ),
       );

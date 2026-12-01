@@ -5,6 +5,7 @@ import 'package:tototl_app/core/localization/app_language.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/widgets/network_shimmer.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../payments/services/payment_service.dart';
 import '../../controllers/company_job_controller.dart';
@@ -27,6 +28,7 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
   late final CompanyContractController _controller;
   late final CompanyJobController _jobController;
   bool _firstLoad = true;
+  bool _loadingApplicantNames = false;
   String _filter = 'all';
 
   @override
@@ -51,12 +53,26 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
     final contractsFuture = _controller.loadContracts(
       status: _filter == 'all' ? null : _filter,
     );
-    unawaited(_jobController.loadCompanyApplicants(perPage: 100).then((_) {
-      if (mounted) setState(() {});
-    }));
     await contractsFuture;
     if (!mounted) return;
     setState(() => _firstLoad = false);
+    // Contract list renders from its own API. Do not enqueue a costly
+    // applicants page merely to enhance photos/names while user may pay.
+  }
+
+  Future<void> _loadApplicantNames() async {
+    if (_loadingApplicantNames ||
+        ApiClient().rateLimitRemaining > Duration.zero) return;
+    setState(() => _loadingApplicantNames = true);
+    try {
+      // Explicit opt-in: extra paginated applicant data is NOT needed for the
+      // contracts list or payment. Avoid hidden 429-producing requests.
+      await _jobController.loadCompanyApplicants(perPage: 50);
+    } catch (_) {
+      // The contract IDs remain visible even if optional enrichment is slow.
+    } finally {
+      if (mounted) setState(() => _loadingApplicantNames = false);
+    }
   }
 
   dynamic _contextFor(
@@ -134,6 +150,14 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
             ],
           ),
         ),
+        Tooltip(
+          message: AppLanguage.text('Load pilot names'),
+          child: _circleButton(
+            Icons.people_alt_outlined,
+            _loadingApplicantNames ? null : _loadApplicantNames,
+          ),
+        ),
+        const SizedBox(width: 7),
         _circleButton(
           Icons.account_balance_wallet_outlined,
           _openPayments,
@@ -180,7 +204,22 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
         padding: const EdgeInsets.all(16),
         itemCount: 5,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, __) => Container(height: 150, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.cardBorder))),
+        itemBuilder: (_, __) => Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.cardBorder)),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NetworkShimmer(width: 180, height: 16, radius: 8),
+              SizedBox(height: 12),
+              NetworkShimmer(width: 110, height: 10, radius: 6),
+              SizedBox(height: 19),
+              NetworkShimmer(height: 58, radius: 12),
+            ],
+          ),
+        ),
       );
     }
     if (_controller.errorMessage != null && _controller.contracts.isEmpty) {
@@ -217,13 +256,13 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
     final title =
     job?.title.trim().isNotEmpty == true
         ? job!.title.trim()
-        : 'Mission';
+        : 'Mission #${c.jobPostingId}';
 
     final pilotName =
     pilot?.displayName.trim().isNotEmpty ==
         true
         ? pilot!.displayName.trim()
-        : 'Pilot';
+        : 'Pilot #${c.pilotProfileId}';
 
     return Material(
       color: Colors.white,
@@ -247,9 +286,7 @@ class _CompanyContractsScreenState extends State<CompanyContractsScreen> {
             ),
           );
 
-          if (changed == true) {
-            await _load();
-          }
+          if (changed == true) await _load();
         },
         child: Container(
           padding: const EdgeInsets.all(16),

@@ -193,6 +193,7 @@ class AdminService {
     required int userId,
     required String reason,
   }) async {
+    _validateReason(reason);
     final response = await _authorizedPost(
       ApiEndpoints.adminRejectUser(userId),
       data: {
@@ -210,6 +211,7 @@ class AdminService {
     required int userId,
     required String reason,
   }) async {
+    _validateReason(reason);
     final response = await _authorizedPost(
       ApiEndpoints.adminSuspendUser(userId),
       data: {
@@ -221,6 +223,13 @@ class AdminService {
       response,
       fallback: 'Unable to suspend this account.',
     );
+  }
+
+  static void _validateReason(String reason) {
+    final size = reason.trim().length;
+    if (size == 0 || size > 2000) {
+      throw const AdminException('A reason between 1 and 2000 characters is required.');
+    }
   }
 
   Future<AdminUserModel> reactivateUser(int userId) async {
@@ -328,9 +337,11 @@ class AdminService {
         ),
       );
     } on DioException catch (e) {
-      throw AdminException(
-        _dioMessage(e),
-      );
+      final errors = e.response?.data is Map ? (e.response!.data as Map)['errors'] : null;
+      throw AdminException(_dioMessage(e),
+          statusCode: e.response?.statusCode,
+          isStateConflict: e.response?.statusCode == 422 &&
+              errors is Map && errors.containsKey('status'));
     }
   }
 
@@ -344,9 +355,9 @@ class AdminService {
     // Some generated Postman examples show success:false even for an HTTP 200
     // action response. A returned user object on 2xx is therefore accepted.
     if (raw is Map) {
-      return AdminUserModel.fromJson(
-        Map<String, dynamic>.from(raw),
-      );
+      final record = raw['user'] is Map ? raw['user'] as Map : raw;
+      final user = AdminUserModel.fromJson(Map<String, dynamic>.from(record));
+      if (user.id > 0) return user;
     }
 
     throw AdminException(
@@ -441,8 +452,10 @@ class AdminService {
 
 class AdminException implements Exception {
   final String message;
+  final int? statusCode;
+  final bool isStateConflict;
 
-  const AdminException(this.message);
+  const AdminException(this.message, {this.statusCode, this.isStateConflict = false});
 
   @override
   String toString() => message;

@@ -1,625 +1,417 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/app_language.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/user_session_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/chat_conversation.dart';
-import '../services/firebase_chat_service.dart';
+import '../services/chat_api_service.dart';
+import '../services/chat_local_cache.dart';
+import '../services/chat_realtime_service.dart';
 import 'chat_screen.dart';
-import 'dart:ui' as ui;
 
-String _ui(String source) => AppLanguage.text(source);
+String _tr(String text) => AppLanguage.text(text);
 
 class ChatInboxScreen extends StatefulWidget {
-  const ChatInboxScreen({
-    super.key,
-    this.defaultRecipientId,
-    this.defaultRecipientName,
-  });
-
-  /// Kept only so older callers do not break.
-  ///
-  /// The inbox resolves the signed-in user and real Firebase conversations;
-  /// it no longer opens a hardcoded pilot.
-  @Deprecated('The inbox loads real conversations for the signed-in user.')
+  const ChatInboxScreen({super.key, this.defaultRecipientId, this.defaultRecipientName});
+  @Deprecated('The inbox is resolved by authenticated server conversations.')
   final String? defaultRecipientId;
-
-  @Deprecated('The inbox loads real conversations for the signed-in user.')
+  @Deprecated('The inbox is resolved by authenticated server conversations.')
   final String? defaultRecipientName;
 
   @override
   State<ChatInboxScreen> createState() => _ChatInboxScreenState();
 }
 
-class _ChatInboxScreenState extends State<ChatInboxScreen> {
-  final TextEditingController _searchController = TextEditingController();
+class _ChatInboxScreenState extends State<ChatInboxScreen>
+    with WidgetsBindingObserver {
+  final TextEditingController _search = TextEditingController();
+  final ChatApiService _api = ChatApiService();
+  final ChatRealtimeService _realtime = ChatRealtimeService.instance;
+  final Set<String> _watched = {};
+  StreamSubscription<ChatRealtimeEvent>? _realtimeEvents;
+  Timer? _poll;
+  Timer? _debounce;
+  Timer? _transientRetry;
+  bool _localHydrated = false;
+  DateTime? _lastServerSync;
+  DateTime? _lastAttempt;
+  // Keep empty successful inbox distinct from a first-ever offline startup.
+  bool _hasAuthoritativeList = false;
 
   String? _userId;
-  bool _sessionLoaded = false;
-  Stream<List<ChatConversation>>? _conversationsStream;
-  String _userName = _ui('User');
-  String _userPhotoUrl = '';
+  String _userName = 'User';
+  String _userPhoto = '';
+  bool _loading = true;
   String _query = '';
+  String? _error;
+  List<ChatConversation> _chats = [];
+  Future<void>? _inFlight;
+  bool _initialFetchScheduled = false;
+  static const _inboxMaxAge = Duration(minutes: 3);
 
   @override
   void initState() {
     super.initState();
-    _loadUser();
+    WidgetsBinding.instance.addObserver(this);
+    if (kDebugMode) debugPrint('[TOTOTL][CHAT_V13][LOCAL_FIRST_INBOX]');
+    ChatLocalCache.instance.inboxRevision.addListener(_hydrateRevisedInbox);
+    _realtimeEvents = _realtime.events.listen((event) {
+      if (!_watched.contains(event.channel)) return;
+      if (event.kind == 'message.created') {
+        final raw = event.data['message'];
+        if (raw is Map) {
+          final item = _chats.where((c) =>
+              ChatRealtimeService.privateChannel(c.realtimeChannel) == event.channel);
+          if (item.isNotEmpty) {
+            unawaited(ChatLocalCache.instance.noteMessage(_userId ?? '',
+              item.first.contractId, ChatMessage.fromApi(
+                Map<String, dynamic>.from(raw))));
+          }
+        }
+        return;
+      }
+      // Reconnect: reconcile only when the cached index has become stale.
+      if (event.kind == 'resync') {
+        _debounce?.cancel();
+        _debounce = Timer(const Duration(seconds: 4), _syncIfDue);
+      }
+    });
+    _initialize();
+    // Pusher updates previews instantly. REST is a safety-net every few
+    // minutes, not a precondition for opening or returning to the inbox.
+    _poll = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (_isInboxVisible && ApiClient().rateLimitRemaining == Duration.zero) {
+        unawaited(_syncIfDue());
+      }
+    });
+  }
+
+  Future<void> _initialize() async {
+    // Hydrate the encrypted index BEFORE scheduling a network call or
+    // declaring the screen empty. A rebuild while loading local data must
+    // never queue a second GET ahead of the disk read.
+    final id = (await UserSessionStorage.getUserId())?.toString();
+    if (id == null || id.isEmpty) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = _tr('Please sign in to use messages.');
+        _localHydrated = true;
+      });
+      return;
+    }
+    final persisted = await ChatLocalCache.instance.loadInbox(id);
+    final cached = ChatApiService.cachedConversations(id);
+    final local = persisted.isNotEmpty ? persisted : cached;
+    final name = await UserSessionStorage.getName();
+    final photo = await UserSessionStorage.getProfilePhotoUrl();
+    if (!mounted) return;
+    setState(() {
+      _userId = id;
+      _userName = (name?.trim().isNotEmpty ?? false) ? name!.trim() : 'User';
+      _userPhoto = photo?.trim() ?? '';
+      _chats = local;
+      _lastServerSync = ChatLocalCache.instance.inboxSyncedAt(id);
+      _localHydrated = true;
+      _loading = local.isEmpty;
+    });
+    if (local.isNotEmpty) {
+      _watchRecentConversations(local);
+      if (kDebugMode) debugPrint('[TOTOTL][CHAT_V13][INBOX_FROM_DISK] '
+          'conversations=${local.length}');
+    }
+    if (_isInboxVisible) {
+      _initialFetchScheduled = true;
+      unawaited(_syncIfDue());
+    }
+  }
+
+  void _hydrateRevisedInbox() {
+    final user = _userId;
+    if (!mounted || user == null || !_localHydrated) return;
+    unawaited(() async {
+      final result = await ChatLocalCache.instance.loadInbox(user);
+      if (!mounted || _userId != user) return;
+      setState(() {
+        _chats = result;
+        _loading = false;
+      });
+      _watchRecentConversations(result);
+    }());
+  }
+
+  Future<void> _syncIfDue() {
+    if (!_isInboxVisible || !_localHydrated) return Future<void>.value();
+    final last = _lastServerSync;
+    final attempt = _lastAttempt;
+    final now = DateTime.now();
+    if (last != null && now.difference(last) < _inboxMaxAge) {
+      return Future<void>.value();
+    }
+    // Prevent screen navigation, resumed lifecycle and Pusher from creating
+    // overlapping/rapid GETs when a slow API is already rate-limited.
+    if (attempt != null && now.difference(attempt) <
+        const Duration(seconds: 80)) return Future<void>.value();
+    if (ApiClient().rateLimitRemaining > Duration.zero) {
+      return Future<void>.value();
+    }
+    return _refresh();
+  }
+
+  bool get _isInboxVisible {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!mounted || !TickerMode.of(context) ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
+      return false;
+    }
+    return ModalRoute.of(context)?.isCurrent != false;
+  }
+
+  Future<void> _refresh({bool force = false}) {
+    if (_inFlight != null) return _inFlight!;
+    if (!force && !_localHydrated) return Future<void>.value();
+    final work = _fetch();
+    _inFlight = work;
+    return work.whenComplete(() { _inFlight = null; });
+  }
+
+  Future<void> _fetch() async {
+    if (_userId == null) return;
+    _lastAttempt = DateTime.now();
+    try {
+      final list = await _api.conversations(_userId!);
+      if (!mounted) return;
+      setState(() {
+        _chats = list;
+        _loading = false;
+        _error = null;
+        _hasAuthoritativeList = true;
+        _lastServerSync = DateTime.now();
+      });
+      _transientRetry?.cancel();
+      _watchRecentConversations(list);
+    } catch (error) {
+      if (!mounted) return;
+      // Neither a 30s timeout nor 503/429 is an empty inbox. Retain local
+      // conversations and never replace the entire screen with error text.
+      setState(() {
+        _loading = _chats.isEmpty && !_hasAuthoritativeList;
+        _error = null;
+      });
+      // One quiet, bounded retry for first-ever no-cache startup. Returning
+      // to the tab repeatedly cannot start a GET storm.
+      _transientRetry?.cancel();
+      final quiet = ApiClient().rateLimitRemaining;
+      final delay = quiet > const Duration(seconds: 90)
+          ? quiet : const Duration(seconds: 90);
+      _transientRetry = Timer(delay, () {
+        if (_isInboxVisible) unawaited(_syncIfDue());
+      });
+      if (kDebugMode) debugPrint('[TOTOTL][CHAT_V13][INBOX_OFFLINE] '
+          'cached=${_chats.length} type=${error.runtimeType}');
+    }
+  }
+
+  void _watchRecentConversations(List<ChatConversation> conversations) {
+    // Eight concurrent private subscriptions are a deliberate upper bound:
+    // other conversations refresh on resume, scroll-in/open and 60s polling.
+    final required = conversations
+        .take(8)
+        .map((c) => ChatRealtimeService.privateChannel(c.realtimeChannel))
+        .whereType<String>()
+        .toSet();
+    for (final channel in _watched.toList()) {
+      if (!required.contains(channel)) {
+        _realtime.unwatch(channel);
+        _watched.remove(channel);
+      }
+    }
+    for (final channel in required) {
+      if (_watched.add(channel)) {
+        _realtime.watch(channel).catchError((Object _) {
+          _watched.remove(channel);
+        });
+      }
+    }
+  }
+
+  Future<void> _openConversation(ChatConversation conversation) async {
+    if (_userId == null || conversation.contractId <= 0) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(
+      currentUserId: _userId!, currentUserName: _userName,
+      currentUserPhotoUrl: _userPhoto,
+      partnerId: conversation.partnerId,
+      partnerName: conversation.partnerName,
+      partnerPhotoUrl: conversation.partnerPhotoUrl,
+      contractId: conversation.contractId,
+      realtimeChannel: conversation.realtimeChannel,
+    )));
+    // The open conversation updates the local inbox preview on POST/Pusher.
+    // Don't force a full conversations GET on every back navigation.
+    if (mounted) unawaited(_syncIfDue());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isInboxVisible) {
+      unawaited(_syncIfDue());
+    }
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _debounce?.cancel();
+    _transientRetry?.cancel();
+    _realtimeEvents?.cancel();
+    ChatLocalCache.instance.inboxRevision.removeListener(_hydrateRevisedInbox);
+    for (final channel in _watched) { _realtime.unwatch(channel); }
+    _search.dispose();
     super.dispose();
   }
 
-  Future<void> _loadUser() async {
-    final id = await UserSessionStorage.getUserId();
-    final name = await UserSessionStorage.getName();
-    final photo = await UserSessionStorage.getProfilePhotoUrl();
-
-    if (!mounted) return;
-
-    setState(() {
-      _userId = id?.toString();
-      _sessionLoaded = true;
-      // Keep the Firebase subscription stable when typing into search.
-      _conversationsStream = id == null
-          ? null
-          : FirebaseChatService.instance.conversationsFor(id.toString());
-      _userName = name?.trim().isNotEmpty == true
-          ? name!.trim()
-          : _ui('User');
-      _userPhotoUrl = photo?.trim() ?? '';
-    });
-  }
-
-  void _open(ChatConversation conversation) {
-    final id = _userId;
-
-    if (id == null || id == conversation.partnerId) return;
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          currentUserId: id,
-          currentUserName: _userName,
-          currentUserPhotoUrl: _userPhotoUrl,
-          partnerId: conversation.partnerId,
-          partnerName: conversation.partnerName,
-          partnerPhotoUrl: conversation.partnerPhotoUrl,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (!_sessionLoaded) {
-      return const ColoredBox(
-        color: AppColors.bg,
-        child: Center(child: CircularProgressIndicator(
-          color: AppColors.logoTurquoiseDark,
-        )),
-      );
+    // A kept-alive shell can construct this tab without showing it. Never
+    // start a conversations request from a hidden tab, but hydrate promptly
+    // when its ticker/route becomes active.
+    if (!_initialFetchScheduled && _localHydrated && _userId != null &&
+        _isInboxVisible) {
+      _initialFetchScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_isInboxVisible) unawaited(_syncIfDue());
+      });
     }
-    if (_userId == null) {
-      return ColoredBox(
-        color: AppColors.bg,
-        child: Center(child: Text(AppLanguage.text(
-          'Please sign in to use messages.'),
-          style: const TextStyle(color: AppColors.navy, fontSize: 12),
-        )),
-      );
-    }
-
-    return Directionality(
-      textDirection: ui.TextDirection.ltr,
-      child: ColoredBox(
-        color: AppColors.bg,
-        child: SafeArea(
-          child: Column(
-            children: [
-              const _MessagesHeader(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 9),
-                child: _SearchBox(
-                  controller: _searchController,
-                  onChanged: (value) {
-                    setState(() {
-                      _query = value.trim().toLowerCase();
-                    });
-                  },
-                ),
-              ),
-
-              Expanded(
-                child: StreamBuilder<List<ChatConversation>>(
-                  stream: _conversationsStream,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData && !snapshot.hasError) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.logoTurquoiseDark,
-                        ),
-                      );
-                    }
-                    if (snapshot.hasError) {
-                      return RefreshIndicator(
-                        color: AppColors.logoTurquoiseDark,
-                        onRefresh: _loadUser,
-                        child:   ListView(
-                          physics: AlwaysScrollableScrollPhysics(),
-                          children: [
-                            SizedBox(height: 120),
-                            _InboxError(),
-                          ],
-                        ),
-                      );
-                    }
-
-                    final chats =
-                        snapshot.data ?? const <ChatConversation>[];
-
-                    final visible = _query.isEmpty
-                        ? chats
-                        : chats.where((chat) {
-                      return chat.partnerName
-                          .toLowerCase()
-                          .contains(_query) ||
-                          chat.lastMessage
-                              .toLowerCase()
-                              .contains(_query);
-                    }).toList();
-
-                    if (visible.isEmpty) {
-                      return RefreshIndicator(
-                        color: AppColors.logoTurquoiseDark,
-                        onRefresh: _loadUser,
-                        child: ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          children: [
-                            _InboxEmpty(
-                              searching: _query.isNotEmpty,
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return RefreshIndicator(
-                      color: AppColors.logoTurquoiseDark,
-                      onRefresh: _loadUser,
-                      child: ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(
-                          18,
-                          3,
-                          18,
-                          100,
-                        ),
-                        itemCount: visible.length,
-                        separatorBuilder: (_, __) => Divider(
-                          height: 1,
-                          indent: 64,
-                          color: AppColors.cardBorder,
-                        ),
-                        itemBuilder: (context, index) {
-                          final chat = visible[index];
-                          final mine = chat.lastSenderId == _userId;
-
-                          return _ConversationTile(
-                            chat: chat,
-                            mine: mine,
-                            onTap: () => _open(chat),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MessagesHeader extends StatelessWidget {
-  const _MessagesHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 7),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _ui('Messages'),
-              style: const TextStyle(
-                color: AppColors.navy,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -.25,
-              ),
-            ),
-          ),
-          Container(
-            width: 39,
-            height: 39,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: AppColors.cardBorder,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.navy.withOpacity(.025),
-                  blurRadius: 9,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.chat_bubble_outline_rounded,
-              color: AppColors.logoTurquoiseDark,
-              size: 18,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchBox extends StatelessWidget {
-  const _SearchBox({
-    required this.controller,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      style: const TextStyle(
-        color: AppColors.navy,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-      ),
-      decoration: InputDecoration(
-        hintText: _ui('Search conversations'),
-        hintStyle: const TextStyle(
-          color: AppColors.lightGrey,
-          fontSize: 11.4,
-        ),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: AppColors.grey,
-          size: 19,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(17),
-          borderSide: const BorderSide(
-            color: AppColors.cardBorder,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(17),
-          borderSide: const BorderSide(
-            color: AppColors.cardBorder,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(17),
-          borderSide: const BorderSide(
-            color: AppColors.logoTurquoise,
-            width: 1.2,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
-class _ConversationTile extends StatelessWidget {
-  const _ConversationTile({
-    required this.chat,
-    required this.mine,
-    required this.onTap,
-  });
-
-  final ChatConversation chat;
-  final bool mine;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = chat.lastMessageAt == 0
-        ? ''
-        : DateFormat('h:mm a').format(
-      DateTime.fromMillisecondsSinceEpoch(chat.lastMessageAt),
-    );
-
-    final cleanMessage = chat.lastMessage.trim();
-
-    final preview = cleanMessage.isEmpty
-        ? _ui('No messages yet')
-        : "${mine ? '${_ui('You')}: ' : ''}$cleanMessage";
-
+    final visible = _query.isEmpty ? _chats : _chats.where((c) =>
+      c.partnerName.toLowerCase().contains(_query) ||
+      c.lastMessage.toLowerCase().contains(_query)).toList();
+    // A ListTile's ink needs an ancestor Material; ColoredBox is not one.
     return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(17),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: 1,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _InboxAvatar(
-                name: chat.partnerName,
-                photoUrl: chat.partnerPhotoUrl,
-                size: 52,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            chat.partnerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.navy,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        if (time.isNotEmpty)
-                          Text(
-                            time,
-                            style: const TextStyle(
-                              color: AppColors.lightGrey,
-                              fontSize: 9.4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.lock_outline_rounded,
-                          size: 11,
-                          color: AppColors.grey,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _ui('Private conversation'),
-                          style: const TextStyle(
-                            color: AppColors.grey,
-                            fontSize: 9.7,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      preview,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: mine
-                            ? AppColors.grey
-                            : AppColors.logoTurquoiseDark,
-                        fontSize: 10.8,
-                        fontWeight:
-                        mine ? FontWeight.w500 : FontWeight.w700,
+      color: AppColors.bg,
+      child: SafeArea(child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 11),
+          child: Row(children: [
+            Expanded(child: Text(_tr('Messages'), style: const TextStyle(
+              fontSize: 20, color: AppColors.navy, fontWeight: FontWeight.w900))),
+            IconButton(onPressed: () => _refresh(force: true),
+              tooltip: _tr('Refresh'),
+              icon: const Icon(Icons.refresh_rounded, color: AppColors.logoTurquoiseDark)),
+          ])),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: TextField(
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+            decoration: InputDecoration(
+              hintText: _tr('Search conversations'),
+              prefixIcon: const Icon(Icons.search_rounded, color: AppColors.grey),
+              filled: true, fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none),
+            ),
+          )),
+        Expanded(child: (_loading && _chats.isEmpty && !_hasAuthoritativeList)
+          ? const _InboxSkeleton()
+            : _error != null && _chats.isEmpty
+              ? Center(child: Text(_error!,
+                  style: const TextStyle(color: AppColors.navy)))
+            : RefreshIndicator(
+              color: AppColors.logoTurquoiseDark,
+              onRefresh: () => _refresh(force: true),
+              child: visible.isEmpty ? ListView(children: [
+                const SizedBox(height: 110),
+                const Icon(Icons.chat_bubble_outline_rounded, size: 55,
+                    color: AppColors.logoTurquoiseDark),
+                const SizedBox(height: 14),
+                Center(child: Text(_query.isEmpty ? _tr('No conversations yet')
+                    : _tr('No conversations found'),
+                    style: const TextStyle(color: AppColors.grey))),
+              ]) : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 100),
+                itemCount: visible.length,
+                separatorBuilder: (_, __) => const Divider(
+                    height: 1, indent: 62, color: AppColors.cardBorder),
+                itemBuilder: (ctx, index) {
+                  final conversation = visible[index];
+                  final lastTime = conversation.lastMessageAt;
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
+                    onTap: () => _openConversation(conversation),
+                    leading: CircleAvatar(radius: 25,
+                      backgroundColor: AppColors.logoTurquoiseDark.withOpacity(.12),
+                      foregroundImage: conversation.partnerPhotoUrl.startsWith('http')
+                          ? NetworkImage(conversation.partnerPhotoUrl) : null,
+                      child: Text(conversation.partnerName.isEmpty ? '?' :
+                          conversation.partnerName[0].toUpperCase(),
+                          style: const TextStyle(color: AppColors.logoTurquoiseDark,
+                              fontWeight: FontWeight.w800))),
+                    title: Row(children: [
+                      Expanded(child: Text(conversation.partnerName,
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800,
+                            color: AppColors.navy, fontSize: 14))),
+                      if (lastTime > 0) Text(
+                        DateFormat('h:mm a').format(DateTime.fromMillisecondsSinceEpoch(lastTime)),
+                        style: const TextStyle(color: AppColors.grey, fontSize: 10)),
+                    ]),
+                    subtitle: Row(children: [
+                      Expanded(child: Text(conversation.lastMessage.isEmpty
+                        ? _tr('Start a conversation') : conversation.lastMessage,
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.grey, fontSize: 11))),
+                      if (conversation.unreadCount > 0) Container(
+                        margin: const EdgeInsets.only(left: 8),
+                        constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        decoration: const BoxDecoration(
+                          color: AppColors.logoTurquoiseDark, shape: BoxShape.circle),
+                        child: Text(conversation.unreadCount > 99 ? '99+' : '${conversation.unreadCount}',
+                          style: const TextStyle(color: Colors.white,
+                              fontSize: 10, fontWeight: FontWeight.w700)),
                       ),
-                    ),
-                  ],
-                ),
+                    ]),
+                  );
+                },
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.lightGrey,
-                size: 18,
-              ),
-            ],
-          ),
-        ),
-      ),
+            )),
+      ])),
     );
   }
 }
 
-class _InboxAvatar extends StatelessWidget {
-  const _InboxAvatar({
-    required this.name,
-    required this.photoUrl,
-    required this.size,
-  });
-
-  final String name;
-  final String photoUrl;
-  final double size;
-
+class _InboxSkeleton extends StatefulWidget {
+  const _InboxSkeleton();
   @override
-  Widget build(BuildContext context) {
-    final clean = photoUrl.trim();
-
-    final initial = name.trim().isEmpty
-        ? '?'
-        : name.trim().characters.first.toUpperCase();
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ClipOval(
-        child: clean.isNotEmpty
-            ? Image.network(
-          clean,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              _InboxAvatarFallback(initial: initial),
-        )
-            : _InboxAvatarFallback(initial: initial),
-      ),
-    );
-  }
+  State<_InboxSkeleton> createState() => _InboxSkeletonState();
 }
-
-class _InboxAvatarFallback extends StatelessWidget {
-  const _InboxAvatarFallback({
-    required this.initial,
-  });
-
-  final String initial;
-
+class _InboxSkeletonState extends State<_InboxSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animation;
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.logoTurquoise,
-            AppColors.blue,
-          ],
-        ),
-      ),
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 17,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    _animation = AnimationController(vsync: this,
+        duration: const Duration(milliseconds: 1050))..repeat(reverse: true);
   }
-}
-
-class _InboxEmpty extends StatelessWidget {
-  const _InboxEmpty({
-    required this.searching,
-  });
-
-  final bool searching;
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(34, 92, 34, 30),
-      child: Column(
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 78,
-                height: 78,
-                decoration: BoxDecoration(
-                  color: AppColors.blueBg,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-              ),
-              const Icon(
-                Icons.forum_outlined,
-                color: AppColors.logoTurquoiseDark,
-                size: 32,
-              ),
-            ],
-          ),
-          const SizedBox(height: 17),
-          Text(
-            searching
-                ? _ui('No conversations found')
-                : _ui('Your messages live here'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.navy,
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            searching
-                ? _ui('Try another name or message.')
-                : _ui(
-              'Talk with pilots about your work and keep important updates in one place.',
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.grey,
-              fontSize: 10.8,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InboxError extends StatelessWidget {
-  const _InboxError();
-
+  void dispose() { _animation.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) {
-    return  Padding(
-      padding: EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Icon(
-            Icons.cloud_off_rounded,
-            color: AppColors.red,
-            size: 30,
-          ),
-          SizedBox(height: 10),
-          Text(AppLanguage.text(
-            'Could not load conversations.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.navy,
-              fontWeight: FontWeight.w800,
-              fontSize: 11,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _animation,
+    builder: (_, __) => ListView.builder(
+      itemCount: 7,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemBuilder: (_, index) => Container(
+        margin: const EdgeInsets.symmetric(vertical: 7), height: 65,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+          color: Color.lerp(AppColors.cardBorder, Colors.white, _animation.value)),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -1981,6 +1981,20 @@ class _NotificationsScreenState
           'Payment',
         );
 
+      case 'settlement_pending':
+        return const _NotificationVisual(
+          icon: Icons.gavel_rounded,
+          color: Color(0xFFD17933),
+          label: 'Settlement',
+        );
+
+      case 'provider_refunded':
+        return const _NotificationVisual(
+          icon: Icons.currency_exchange_rounded,
+          color: Color(0xFF237F7C),
+          label: 'Refund',
+        );
+
       case 'subscription_status_changed':
         return const _NotificationVisual(
           icon:

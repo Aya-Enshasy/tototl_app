@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'transient_request_policy.dart';
 
 /// Human-readable error without implementation details, HTML, tokens or URLs.
 /// The full request diagnostics are printed by ApiClient in debug builds.
@@ -9,6 +10,11 @@ class RequestErrorMessage {
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401) return 'Your session has expired. Please sign in again.';
+      if (status == 403 &&
+          TransientRequestPolicy.isCloudflareChallenge(error.response?.data)) {
+        return 'The server is still checking the connection. '
+            'Please check your internet connection.';
+      }
       if (status == 403) return 'You do not have access to this action.';
       if (status == 404) return 'The requested item could not be found.';
       if (status == 429) return 'Too many requests. Please try again shortly.';

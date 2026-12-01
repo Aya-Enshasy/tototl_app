@@ -17,6 +17,8 @@ import 'admin_dashboard_screen.dart';
 import 'admin_reviews_screen.dart';
 import 'admin_workspace_screen.dart';
 import 'admin_legal_identity_screen.dart';
+import 'admin_withdrawals_screen.dart';
+import 'admin_finance_screen.dart';
 
 class AdminShellScreen extends StatefulWidget {
   const AdminShellScreen({
@@ -146,6 +148,22 @@ class _AdminShellScreenState
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    tooltip: AppLanguage.locale.value.languageCode == 'ar'
+                        ? 'المركز المالي للأدمن' : 'Finance center',
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const AdminFinanceScreen(),
+                    )),
+                    icon: const Icon(Icons.account_balance_rounded),
+                  ),
+                  IconButton(
+                    tooltip: AppLanguage.locale.value.languageCode == 'ar'
+                        ? 'طلبات سحب رصيد الطيارين' : 'Pilot withdrawals',
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const AdminWithdrawalsScreen(),
+                    )),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                  ),
                   IconButton(
                     tooltip: AppLanguage.locale.value.languageCode == 'ar' ? 'طلبات الهوية القانونية' : 'Legal Identity Approvals',
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(

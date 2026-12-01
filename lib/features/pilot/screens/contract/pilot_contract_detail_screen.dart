@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/widgets/network_shimmer.dart';
 import '../../../../core/storage/user_session_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../company/models/contract_submission_model.dart';
@@ -3196,13 +3197,7 @@ class _Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEEF3F6),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
+    return NetworkShimmer(height: height, radius: radius);
   }
 }
 

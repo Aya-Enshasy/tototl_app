@@ -4,6 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_endpoints.dart';
+import 'api_request_focus.dart';
+import 'request_concurrency_gate.dart';
+import 'server_throttle.dart';
+import 'transient_request_policy.dart';
 
 class ApiClient {
   // ===========================================================================
@@ -21,7 +25,13 @@ class ApiClient {
   // One request per resource/account while a GET is in flight. This is not
   // an HTTP cache: once completed, subsequent fetches can get fresh data.
   final Map<String, Future<Response<dynamic>>> _pendingGets = {};
-  DateTime? _rateLimitedUntil;
+  final ServerThrottle _throttle = ServerThrottle();
+
+  /// Exposed so payment verification can wait for the same cooldown as GETs.
+  Duration get rateLimitRemaining => _throttle.remaining;
+  // One global FIFO gate, not one gate per screen or service instance.
+  final RequestConcurrencyGate _requestGate = RequestConcurrencyGate(maxConcurrent: 2);
+  DateTime _nextDispatchAt = DateTime.fromMillisecondsSinceEpoch(0);
 
 
   ApiClient._internal() {
@@ -29,7 +39,7 @@ class ApiClient {
       BaseOptions(
         baseUrl: ApiEndpoints.baseUrl,
         connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 18),
+        receiveTimeout: const Duration(seconds: 28),
         sendTimeout: const Duration(seconds: 18),
         headers: const {
           'Accept': 'application/json',
@@ -120,9 +130,8 @@ class ApiClient {
   }
 
   // ===========================================================================
-  // GET
-  //
-  // Retry transient transport errors once only. Never sleep on a 429 challenge.
+  // GET — one in-flight read per resource/session, bounded recovery for
+  // 429/5xx/network errors, no error screen while a read is still recovering.
   // ===========================================================================
 
   Future<Response<dynamic>> get(
@@ -132,10 +141,10 @@ class ApiClient {
   }) {
     final params = (queryParameters ?? const <String, dynamic>{}).entries
         .map((e) => '${e.key}=${e.value}').toList()..sort();
-    // Authentication is part of the in-flight key. Never log the token.
     final auth = options?.headers?['Authorization']?.toString() ??
         options?.headers?['authorization']?.toString() ?? '';
-    final key = '$path|${params.join('&')}|${auth.hashCode}';
+    // Per-user single flight. Never print a token or include it in logs.
+    final key = '$path|${params.join('&')}|$auth';
     final existing = _pendingGets[key];
     if (existing != null) {
       if (kDebugMode) {
@@ -143,7 +152,6 @@ class ApiClient {
       }
       return existing;
     }
-
     final future = _getWithRetry(
       path, queryParameters: queryParameters, options: options,
     );
@@ -151,7 +159,6 @@ class ApiClient {
     void clear() {
       if (identical(_pendingGets[key], future)) _pendingGets.remove(key);
     }
-    // Register both completion paths without creating an unobserved error.
     future.then((_) => clear(), onError: (Object _, StackTrace __) => clear());
     return future;
   }
@@ -161,43 +168,57 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
-    final until = _rateLimitedUntil;
-    if (until != null && DateTime.now().isBefore(until)) {
-      if (kDebugMode) {
-        debugPrint('[TOTOTL][API][RATE_LIMIT] GET ${Uri.parse(path).path} '
-            'suppressed while server rate limit cools down');
-      }
-      final request = RequestOptions(path: path);
-      throw DioException(
-        requestOptions: request,
-        response: Response<dynamic>(requestOptions: request, statusCode: 429,
-            data: {'message': 'Too many requests. Please try again shortly.'}),
-        type: DioExceptionType.badResponse,
-      );
-    }
-
-    const maxAttempts = 2;
-    DioException? lastError;
-    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+    final startedAt = DateTime.now();
+    for (var attempt = 1;
+        attempt <= TransientRequestPolicy.maxGetAttempts;
+        attempt++) {
       try {
-        return await _dio.get<dynamic>(
+        final response = await _limited(() => _dio.get<dynamic>(
           path, queryParameters: queryParameters, options: options,
-        );
-      } on DioException catch (error) {
-        lastError = error;
-        if (error.response?.statusCode == 429) {
-          _rateLimitedUntil = DateTime.now().add(const Duration(seconds: 8));
+        ), path);
+        if (TransientRequestPolicy.isCloudflareChallenge(response.data)) {
+          throw DioException(
+            requestOptions: response.requestOptions,
+            response: Response<dynamic>(
+              requestOptions: response.requestOptions,
+              statusCode: 503,
+              data: 'Cloudflare challenge',
+            ),
+            type: DioExceptionType.badResponse,
+          );
         }
-        if (!_shouldRetryGet(error) || attempt >= maxAttempts) rethrow;
-        await Future<void>.delayed(_retryDelayFor(error, failedAttempt: attempt));
+        return response;
+      } on DioException catch (error) {
+        final elapsed = DateTime.now().difference(startedAt);
+        if (!TransientRequestPolicy.shouldRetryGet(error) ||
+            attempt >= TransientRequestPolicy.maxGetAttempts ||
+            elapsed >= TransientRequestPolicy.maxGetRecoveryWindow) {
+          rethrow;
+        }
+        final delay = TransientRequestPolicy.delayFor(error, attempt);
+        if (elapsed + delay > TransientRequestPolicy.maxGetRecoveryWindow) {
+          rethrow;
+        }
+        if (kDebugMode) {
+          debugPrint('[TOTOTL][API][RECOVERING] '
+              'GET ${Uri.parse(path).path} '
+              'attempt=$attempt http=${error.response?.statusCode ?? '-'}');
+        }
+        await Future<void>.delayed(delay);
       }
     }
-    throw lastError ?? DioException(
-      requestOptions: RequestOptions(path: path),
-      type: DioExceptionType.unknown,
-      error: 'Unknown network error.',
-    );
+    // The loop always returns or throws.
+    throw StateError('GET recovery attempts exhausted');
   }
+
+  /// One network attempt. Interactive chat and payment recovery should not
+  /// leave the user on a skeleton while the generic GET policy retries for
+  /// up to three minutes. Caller may offer an explicit retry instead.
+  Future<Response<dynamic>> getOnce(String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) => _limited(() => _dio.get<dynamic>(path,
+      queryParameters: queryParameters, options: options), path);
 
   // ===========================================================================
   // POST
@@ -211,12 +232,9 @@ class ApiClient {
         Map<String, dynamic>? queryParameters,
         Options? options,
       }) async {
-    return _dio.post<dynamic>(
-      endpoint,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-    );
+    return _limited(() => _dio.post<dynamic>(
+      endpoint, data: data, queryParameters: queryParameters, options: options,
+    ), endpoint);
   }
 
   // ===========================================================================
@@ -229,12 +247,9 @@ class ApiClient {
         Map<String, dynamic>? queryParameters,
         Options? options,
       }) async {
-    return _dio.put<dynamic>(
-      endpoint,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-    );
+    return _limited(() => _dio.put<dynamic>(
+      endpoint, data: data, queryParameters: queryParameters, options: options,
+    ), endpoint);
   }
 
   // ===========================================================================
@@ -247,12 +262,9 @@ class ApiClient {
         Map<String, dynamic>? queryParameters,
         Options? options,
       }) async {
-    return _dio.patch<dynamic>(
-      endpoint,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-    );
+    return _limited(() => _dio.patch<dynamic>(
+      endpoint, data: data, queryParameters: queryParameters, options: options,
+    ), endpoint);
   }
 
   // ===========================================================================
@@ -265,12 +277,86 @@ class ApiClient {
         Map<String, dynamic>? queryParameters,
         Options? options,
       }) async {
-    return _dio.delete<dynamic>(
-      endpoint,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-    );
+    return _limited(() => _dio.delete<dynamic>(
+      endpoint, data: data, queryParameters: queryParameters, options: options,
+    ), endpoint);
+  }
+
+  /// Every request passes through one shared, paced, two-permit priority gate.
+  /// During 429 cooldown requests WAIT instead of receiving an artificial 429.
+  /// Writes are sent ONCE; only the read-only GET loop above can retry.
+  Future<Response<dynamic>> _limited(
+    Future<Response<dynamic>> Function() operation,
+    String path,
+  ) async {
+    // Do not occupy one of the two network permits while the reverse proxy
+    // has placed the account in a 429 cooldown. High-priority calls can still
+    // enter the queue ahead of background reads when the window opens.
+    await ApiRequestFocus.waitForBackgroundIfPaying(path);
+    await _waitForCooldown();
+    await ApiRequestFocus.waitForBackgroundIfPaying(path);
+    if (kDebugMode && _requestGate.waitingCount > 0) {
+      debugPrint('[TOTOTL][API][QUEUED] ${Uri.parse(path).path} '
+          'active=${_requestGate.activeCount} '
+          'waiting=${_requestGate.waitingCount}');
+    }
+    return _requestGate.run(() async {
+      await _waitForCooldown();
+      await _paceDispatch();
+      // Another response may have established a cooldown during pacing.
+      await _waitForCooldown();
+      try {
+        return await operation();
+      } on DioException catch (error) {
+        if (error.response?.statusCode == 429) {
+          final quiet = _throttle.onRateLimited(
+            serverDelay: TransientRequestPolicy.delayFor(error, 1),
+          );
+          if (kDebugMode) {
+            debugPrint('[TOTOTL][API][THROTTLED] waitSeconds='
+                '${quiet.inSeconds} incident=${_throttle.incidents}');
+          }
+        }
+        rethrow;
+      }
+    }, priority: _requestPriority(path));
+  }
+
+  /// Prioritize contract-specific reads and payment mutations over home-screen
+  /// dashboards, applicant listings and background pagination. The priority
+  /// affects queued work only; it never interrupts an in-flight request.
+  static RequestPriority _requestPriority(String path) {
+    final endpoint = Uri.parse(path).path;
+    final normalized = endpoint.replaceFirst(RegExp(r'^/api/v1/'), '/')
+        .replaceFirst(RegExp(r'^/v1/'), '/');
+    if (normalized == '/messages/conversations' ||
+        RegExp(r'^/contracts/\d+/messages(?:/\d+/media)?/?$').hasMatch(normalized)) {
+      return RequestPriority.foreground;
+    }
+    if (RegExp(r'^/company/contracts/\d+(?:/(?:quote|fund|collect(?:/\d+)?))?/?$')
+        .hasMatch(normalized) ||
+        normalized == '/company/payments') {
+      return RequestPriority.foreground;
+    }
+    return RequestPriority.normal;
+  }
+
+  Future<void> _waitForCooldown() async {
+    // Re-read the shared deadline: an in-flight response can extend it while
+    // other requests are sleeping. A sleep is not itself a network request.
+    while (true) {
+      final delay = _throttle.remaining;
+      if (delay <= Duration.zero) return;
+      await Future<void>.delayed(delay);
+    }
+  }
+
+  Future<void> _paceDispatch() async {
+    final now = DateTime.now();
+    final readyAt = now.isAfter(_nextDispatchAt) ? now : _nextDispatchAt;
+    _nextDispatchAt = readyAt.add(_throttle.dispatchSpacing);
+    final wait = readyAt.difference(now);
+    if (wait > Duration.zero) await Future<void>.delayed(wait);
   }
 
   // ===========================================================================
@@ -349,77 +435,6 @@ class ApiClient {
     }
 
     return seconds;
-  }
-
-  // ===========================================================================
-  // GET RETRY POLICY
-  // ===========================================================================
-
-  bool _shouldRetryGet(
-      DioException error,
-      ) {
-    switch (error.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.receiveTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.connectionError:
-        return true;
-
-      case DioExceptionType.badCertificate:
-      case DioExceptionType.cancel:
-        return false;
-
-      case DioExceptionType.badResponse:
-      case DioExceptionType.unknown:
-        break;
-
-      case DioExceptionType.transformTimeout:
-        return true;
-    }
-
-    final statusCode =
-        error.response?.statusCode;
-
-    if (statusCode == null) {
-      return error.type ==
-          DioExceptionType.unknown;
-    }
-
-    // HTTP 503 may indicate maintenance / Cloudflare. Repeating it on
-    // every paginated GET delayed screens by nearly a minute.
-    return statusCode == 408 ||
-        statusCode == 502 ||
-        statusCode == 504;
-  }
-
-  Duration _retryDelayFor(
-      DioException error, {
-        required int failedAttempt,
-      }) {
-    return _retryDelay(
-      failedAttempt,
-    );
-  }
-
-  Duration _retryDelay(
-      int failedAttempt,
-      ) {
-    switch (failedAttempt) {
-      case 1:
-        return const Duration(
-          milliseconds: 450,
-        );
-
-      case 2:
-        return const Duration(
-          milliseconds: 800,
-        );
-
-      default:
-        return const Duration(
-          seconds: 2,
-        );
-    }
   }
 
   // ===========================================================================

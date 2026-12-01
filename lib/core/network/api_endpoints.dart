@@ -5,6 +5,16 @@ class ApiEndpoints {
   static const String baseUrl =
       'https://tototl.abdullahdheir.dev/api/v1';
 
+  // CHAT - server-authoritative messages (REST + Pusher, November 30 2026)
+  static const String chatConversations = '/messages/conversations';
+  static String chatMessages(int contractId) => '/contracts/$contractId/messages';
+  static String chatReceipt(int contractId) => '/contracts/$contractId/messages/receipts';
+  static String chatMessage(int contractId, int messageId) =>
+      '/contracts/$contractId/messages/$messageId';
+  static String chatMedia(int contractId, int messageId) =>
+      '/contracts/$contractId/messages/$messageId/media';
+  static const String chatBroadcastAuth = '/broadcasting/auth';
+
   // ==========================================================================
   // AUTH
   // ==========================================================================
@@ -116,6 +126,52 @@ class ApiEndpoints {
   }
 
   // ==========================================================================
+  // PILOT WALLET & WITHDRAWALS (API November 2026)
+  // ==========================================================================
+  static const String pilotWallet = '/pilot/wallet';
+  static const String pilotWalletTransactions = '/pilot/wallet/transactions';
+  static const String pilotWithdrawals = '/pilot/wallet/withdrawals';
+  static const String pilotWithdrawalMethods = '/pilot/wallet/withdrawal-methods';
+  static const String pilotPayoutAccounts = '/pilot/payout-accounts';
+  static String cancelPilotWithdrawal(int id) =>
+      '/pilot/wallet/withdrawals/$id/cancel';
+  static String pilotPayoutAccount(int id) => '/pilot/payout-accounts/$id';
+
+  // Admin financial withdrawal queue; decisions are always server-side.
+  static const String adminWalletWithdrawals = '/admin/wallet/withdrawals';
+  static String adminWalletWithdrawal(int id) => '/admin/wallet/withdrawals/$id';
+  static String approveAdminWithdrawal(int id) => '/admin/wallet/withdrawals/$id/approve';
+  static String rejectAdminWithdrawal(int id) => '/admin/wallet/withdrawals/$id/reject';
+  static String paidAdminWithdrawal(int id) => '/admin/wallet/withdrawals/$id/mark-paid';
+  static String reverseAdminWithdrawal(int id) => '/admin/wallet/withdrawals/$id/reverse';
+
+  // Admin financial reconciliation and configuration (API changelog 10–14).
+  static String adminFinancePayment(int id) => '/admin/payments/$id';
+  static String adminFinanceContract(int id) => '/admin/contracts/$id';
+  static String adminContractLedger(int id) => '/admin/contracts/$id/ledger';
+  static String adminContractDispute(int id) => '/admin/contracts/$id/dispute';
+  static String adminResolveDispute(int id) => '/admin/contracts/$id/dispute/resolve';
+  static String adminContractAdjudications(int id) => '/admin/contracts/$id/adjudications';
+  static String adminExecuteAdjudication(int id) => '/admin/adjudications/$id/execute';
+  static String adminReleaseAdjudication(int id) => '/admin/adjudications/$id/release';
+  static String adminPaymentClawback(int id) => '/admin/payments/$id/clawback';
+  static String adminPaymentRefund(int id) => '/admin/payments/$id/refund';
+  static String adminRefundSubscription(int id) => '/admin/subscriptions/$id/refund';
+  static const String adminWithdrawalMethods = '/admin/withdrawal-methods';
+  static const String adminWithdrawalMethodTypes = '/admin/withdrawal-methods/types';
+  static const String adminWithdrawalMethodCountries = '/admin/withdrawal-methods/countries';
+  static String adminWithdrawalMethod(int id) => '/admin/withdrawal-methods/$id';
+  static String adminDeactivateWithdrawalMethod(int id) => '/admin/withdrawal-methods/$id/deactivate';
+  static const String adminPaymentProviders = '/admin/payment-providers';
+  static String adminDeactivatePaymentProvider(int id) => '/admin/payment-providers/$id/deactivate';
+  static const String adminFeePolicies = '/admin/fee-policies';
+  static String adminPaymentProvider(int id) => '/admin/payment-providers/$id';
+  static String adminFeePolicy(int id) => '/admin/fee-policies/$id';
+  static String adminFeePolicyVersions(int id) => '/admin/fee-policies/$id/versions';
+  static String adminActivateFeePolicy(int id) => '/admin/fee-policies/$id/activate';
+  static String adminDeactivateFeePolicy(int id) => '/admin/fee-policies/$id/deactivate';
+
+  // ==========================================================================
   // COMPANY CONTRACTS
   // ==========================================================================
 
@@ -133,6 +189,7 @@ class ApiEndpoints {
   static String quoteCompanyContract(int id) => '/company/contracts/$id/quote';
   static String collectCompanyContract(int id) => '/company/contracts/$id/collect';
   static String collectionStatus(int id, int attempt) => '/company/contracts/$id/collect/$attempt';
+  static String collectionAttempts(int id) => '/company/contracts/$id/collect';
 
   static String fundCompanyContract(int contractId) {
     return '/company/contracts/$contractId/fund';

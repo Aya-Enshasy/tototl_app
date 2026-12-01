@@ -77,6 +77,9 @@ class UserSubscriptionModel {
   final DateTime? renewalDate;
   final String providerReference;
   final DateTime? cancelledAt;
+  /// Cancellation schedules non-renewal, but the paid period stays active.
+  final bool cancelAtPeriodEnd;
+  final DateTime? currentPeriodEnd;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -90,6 +93,8 @@ class UserSubscriptionModel {
     this.renewalDate,
     this.providerReference = '',
     this.cancelledAt,
+    this.cancelAtPeriodEnd = false,
+    this.currentPeriodEnd,
     this.createdAt,
     this.updatedAt,
   });
@@ -105,6 +110,9 @@ class UserSubscriptionModel {
       renewalDate: _asDate(json['renewal_date']),
       providerReference: _asString(json['provider_reference']),
       cancelledAt: _asDate(json['cancelled_at']),
+      cancelAtPeriodEnd: json['cancel_at_period_end'] == true ||
+          json['cancel_at_period_end']?.toString() == '1',
+      currentPeriodEnd: _asDate(json['current_period_end']),
       createdAt: _asDate(json['created_at']),
       updatedAt: _asDate(json['updated_at']),
     );

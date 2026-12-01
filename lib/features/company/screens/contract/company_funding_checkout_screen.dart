@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/widgets/network_shimmer.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../services/company_collection_service.dart';
+import '../../services/company_checkout_prewarmer.dart';
 import '../../services/pending_stripe_checkout_store.dart';
 import '../../services/stripe_checkout_url.dart';
 import 'stripe_checkout_webview_screen.dart';
@@ -22,10 +24,14 @@ class CompanyFundingCheckoutScreen extends StatefulWidget {
     super.key,
     required this.contractId,
     required this.amountLabel,
+    this.initialPreparedSession,
+    this.initialPreparationFuture,
   });
 
   final int contractId;
   final String amountLabel;
+  final PreparedCompanyCheckout? initialPreparedSession;
+  final Future<PreparedCompanyCheckout>? initialPreparationFuture;
 
   @override
   State<CompanyFundingCheckoutScreen> createState() =>
@@ -42,6 +48,12 @@ class _CompanyFundingCheckoutScreenState
   Uri? _checkoutUri;
   Timer? _statusTimer;
   Timer? _quoteRetryTicker;
+  Timer? _bootstrapRecoveryTimer;
+  Timer? _statusRecoveryTimer;
+  Timer? _preflightRecoveryTimer;
+  int _automaticBootstrapRecoveries = 0;
+  int _automaticStatusRecoveries = 0;
+  int _automaticPreflightRecoveries = 0;
   DateTime? _quoteCooldownUntil;
   bool _bootstrapInFlight = false;
   bool _autoCheckoutScheduled = false;
@@ -53,6 +65,11 @@ class _CompanyFundingCheckoutScreenState
   bool _checking = false;
   bool _openedProvider = false;
   bool _paymentStarted = false;
+  // A lost response to /fund must not be displayed as a pending Stripe charge.
+  bool _fundingRequestUnconfirmed = false;
+  // A failed read-only preflight made NO new financial POST.
+  bool _preflightUnavailable = false;
+  bool _statusTemporarilyUnavailable = false;
   int? _pendingAttemptId;
   String? _latestAttemptStatus;
   String? _error;
@@ -70,7 +87,72 @@ class _CompanyFundingCheckoutScreenState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_bootstrap());
+    final prepared = widget.initialPreparedSession;
+    if (prepared != null) {
+      _adoptPrepared(prepared);
+    } else if (widget.initialPreparationFuture != null) {
+      // Navigate immediately, even if the original details preflight is slow.
+      // The funding route awaits the SAME future rather than issuing a second
+      // contract/payment/quote request while the spinner is visible.
+      unawaited(_awaitSharedPreparation(widget.initialPreparationFuture!));
+    } else {
+      unawaited(_bootstrap());
+    }
+  }
+
+  Future<void> _awaitSharedPreparation(
+      Future<PreparedCompanyCheckout> pending) async {
+    try {
+      final ready = await pending;
+      if (!mounted) return;
+      _adoptPrepared(ready);
+    } catch (_) {
+      if (mounted) unawaited(_bootstrap());
+    }
+  }
+
+  void _adoptPrepared(PreparedCompanyCheckout prepared) {
+    if (!mounted) return;
+    if (prepared.canOpenImmediately) {
+      // Existing provider session opens without any mutation/read round trip.
+      _snapshot = prepared.snapshot;
+      _checkoutUri = prepared.checkoutUri;
+      _quote = prepared.quote;
+      _autoCheckoutScheduled = true;
+      _paymentStarted = true;
+      _pendingAttemptId = prepared.snapshot.paymentId;
+      _latestAttemptStatus = prepared.snapshot.paymentStatus;
+      _preparing = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openCheckout());
+      });
+    } else if (prepared.hasFreshQuote) {
+      // The user chose Pay: the quote is ready and /fund has NOT been sent.
+      _snapshot = prepared.snapshot;
+      _quote = prepared.quote;
+      _preparing = false;
+      _autoFundStarted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_startFunding(skipDialog: true));
+      });
+    } else if (prepared.attemptMayExist) {
+      // A previous POST may have succeeded despite a 503/timeout. Only GET
+      // reconciliation is allowed until the backend proves its result.
+      _snapshot = prepared.snapshot;
+      _pendingAttemptId = prepared.snapshot.paymentId;
+      _fundingRequestUnconfirmed = prepared.fundingRequestUnconfirmed;
+      _preflightUnavailable = prepared.preflightUnavailable;
+      _paymentStarted = true;
+      _preparing = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_checkServerStatus().then((_) {
+          if (mounted) _beginStatusWatch();
+        }));
+      });
+    } else {
+      unawaited(_bootstrap());
+    }
   }
 
   @override
@@ -88,6 +170,9 @@ class _CompanyFundingCheckoutScreenState
     WidgetsBinding.instance.removeObserver(this);
     _statusTimer?.cancel();
     _quoteRetryTicker?.cancel();
+    _bootstrapRecoveryTimer?.cancel();
+    _statusRecoveryTimer?.cancel();
+    _preflightRecoveryTimer?.cancel();
     super.dispose();
   }
 
@@ -107,6 +192,65 @@ class _CompanyFundingCheckoutScreenState
         timer.cancel();
       }
       if (mounted) setState(() {});
+    });
+  }
+
+  /// Only read-only checks are rescheduled. Never reissue POST /fund after a
+  /// timeout or 503, even if contract GET still reports `accepted`.
+  bool _temporaryReadFailure(Object error) {
+    final status = error is CompanyPaymentApiException
+        ? error.statusCode
+        : error is DioException ? error.response?.statusCode : null;
+    if (const {429, 500, 502, 503, 504}.contains(status)) return true;
+    return error is DioException && const {
+      DioExceptionType.receiveTimeout,
+      DioExceptionType.connectionTimeout,
+      DioExceptionType.connectionError,
+      DioExceptionType.sendTimeout,
+    }.contains(error.type);
+  }
+
+  Duration _safeReadDelay(Object error) {
+    Duration delay = const Duration(seconds: 12);
+    final serverWindow = ApiClient().rateLimitRemaining;
+    if (serverWindow > delay) delay = serverWindow;
+    final quoteWindow = Duration(seconds: _quoteRetrySeconds);
+    if (quoteWindow > delay) delay = quoteWindow;
+    int? retryAfter;
+    if (error is CompanyPaymentApiException) {
+      retryAfter = error.retryAfterSeconds;
+    } else if (error is DioException) {
+      retryAfter = ApiClient.retryAfterSecondsFromDio(error);
+    }
+    if (retryAfter != null && Duration(seconds: retryAfter) > delay) {
+      delay = Duration(seconds: retryAfter);
+    }
+    // Slight margin: the proxy may still count the previous second.
+    return delay + const Duration(seconds: 2);
+  }
+
+  bool _scheduleBootstrapReadRecovery(Object error) {
+    if (!mounted || !_temporaryReadFailure(error) ||
+        _paymentStarted || _automaticBootstrapRecoveries >= 2) return false;
+    if (_bootstrapRecoveryTimer?.isActive == true) return true;
+    _automaticBootstrapRecoveries++;
+    _bootstrapRecoveryTimer = Timer(_safeReadDelay(error), () {
+      _bootstrapRecoveryTimer = null;
+      if (!mounted || _paymentStarted) return;
+      unawaited(_bootstrap());
+    });
+    return true;
+  }
+
+  void _schedulePaymentStatusReadRecovery(Object error) {
+    if (!mounted || !_temporaryReadFailure(error) || _funded ||
+        _automaticStatusRecoveries >= 1 ||
+        _statusRecoveryTimer?.isActive == true) return;
+    _automaticStatusRecoveries++;
+    _statusRecoveryTimer = Timer(_safeReadDelay(error), () {
+      _statusRecoveryTimer = null;
+      if (!mounted || _funded || _openedProvider) return;
+      unawaited(_checkServerStatus());
     });
   }
 
@@ -180,6 +324,8 @@ class _CompanyFundingCheckoutScreenState
       () => PendingStripeCheckoutStore.clear(widget.contractId),
       () => PendingStripeQuoteStore.clear(widget.contractId),
       () => PendingStripeAttemptStore.clear(widget.contractId),
+      () => PendingStripeUncertainStore.clear(widget.contractId),
+      () => PendingStripeIdempotencyStore.clear(widget.contractId),
     ]) {
       try {
         await task().timeout(const Duration(seconds: 3));
@@ -216,6 +362,135 @@ class _CompanyFundingCheckoutScreenState
     });
   }
 
+  /// A single authoritative attempt response is enough to open the original
+  /// Stripe session. Never invent an URL and never regard redirect as payment.
+  Future<void> _adoptServerAttempt(
+      ContractFundingSnapshot attempt, {bool openCheckout = true}) async {
+    if (attempt.finalState && attempt.retryAllowed) {
+      await _clearCompletedPaymentCache();
+      if (!mounted) return;
+      setState(() {
+        _paymentStarted = false;
+        _fundingRequestUnconfirmed = false;
+        _pendingAttemptId = null;
+        _checkoutUri = null;
+        _quote = null;
+        _latestAttemptStatus = attempt.paymentStatus;
+      });
+      return;
+    }
+    // The keyed identity was stored BEFORE the financial POST. Opening the
+    // provider must not wait for 2-3 optional secure-cache writes afterward.
+    final knownAttempt = attempt.paymentId != null ||
+        attempt.checkoutUri != null || attempt.isFunded ||
+        isProviderPaymentConfirmedStatus(attempt.paymentStatus);
+    unawaited(_persistRecoveredAttempt(attempt, knownAttempt));
+    if (!mounted) return;
+    setState(() {
+      _paymentStarted = true;
+      _fundingRequestUnconfirmed = !knownAttempt;
+      _preflightUnavailable = false;
+      _snapshot = ContractFundingSnapshot(
+        contractStatus: _snapshot?.contractStatus ?? attempt.contractStatus,
+        paymentStatus: attempt.paymentStatus,
+        paymentId: attempt.paymentId,
+        checkoutUri: attempt.checkoutUri,
+        isTestSession: attempt.isTestSession,
+        finalState: attempt.finalState,
+        retryAllowed: attempt.retryAllowed,
+      );
+      _latestAttemptStatus = attempt.paymentStatus;
+      _pendingAttemptId = attempt.paymentId;
+      _checkoutUri = attempt.checkoutUri;
+      _quote = null;
+      _error = null;
+    });
+    if (attempt.checkoutUri != null && openCheckout) {
+      _scheduleExistingCheckout();
+    } else if (!attempt.finalState) {
+      _beginStatusWatch();
+    }
+  }
+
+  Future<void> _persistRecoveredAttempt(
+      ContractFundingSnapshot attempt, bool knownAttempt) async {
+    if (attempt.paymentId != null) {
+      try { await PendingStripeAttemptStore.save(widget.contractId,
+          attempt.paymentId!).timeout(const Duration(seconds: 3)); }
+      catch (_) { /* The keyed attempt remains recoverable from the server. */ }
+    }
+    if (attempt.checkoutUri != null) {
+      try { await PendingStripeCheckoutStore.save(widget.contractId,
+          attempt.checkoutUri!).timeout(const Duration(seconds: 3)); }
+      catch (_) { /* The URL already opened; the key is still durable. */ }
+    }
+    if (knownAttempt) {
+      try { await PendingStripeUncertainStore.clear(widget.contractId)
+          .timeout(const Duration(seconds: 3)); }
+      catch (_) { /* Older markers are reconciled by the server on reopen. */ }
+    }
+  }
+
+  /// Explicit same-key recovery for a 503/timeout. The documented backend
+  /// returns the same payment.id and Checkout URL for an already used key.
+  /// No new UUID is created here, even if the first response was lost.
+  Future<void> _resumeSameFundingAttempt() async {
+    if (_creatingPayment || _checking || _openedProvider || _funded) return;
+    setState(() { _creatingPayment = true; _error = null; });
+    try {
+      final key = await PendingStripeIdempotencyStore.read(widget.contractId);
+      if (key == null) {
+        // Legacy builds had only an unknown marker. Read the authoritative
+        // attempt list: never clear the marker on a failed GET.
+        final legacy = await _service.collectionAttempts(widget.contractId);
+        if (!mounted) return;
+        for (final attempt in legacy) {
+          if (!attempt.finalState ||
+              isProviderPaymentConfirmedStatus(attempt.paymentStatus)) {
+            await _adoptServerAttempt(attempt);
+            return;
+          }
+        }
+        // There is no active payment on the server. Clear the old marker and
+        // prepare a NEW quote on explicit user action.
+        await _clearCompletedPaymentCache();
+        if (!mounted) return;
+        setState(() {
+          _paymentStarted = false;
+          _fundingRequestUnconfirmed = false;
+          _preparing = false;
+          _quote = null;
+        });
+        return;
+      }
+      final saved = await _service.keyedAttempt(widget.contractId, key);
+      if (!mounted) return;
+      if (saved != null) {
+        await _adoptServerAttempt(saved);
+      } else {
+        // No matching attempt was recorded. Keep the SAME UUID and send an
+        // authenticated quote; the server either creates the first attempt
+        // or returns the original one if it arrived in the meantime.
+        final quote = await PendingStripeQuoteStore.read(widget.contractId) ??
+            await _service.quote(widget.contractId);
+        final ref = quote['quote_reference']?.toString() ?? '';
+        if (ref.isEmpty) throw const FormatException('Missing quote reference.');
+        final replayed = await _service.fundWithRedirect(
+            widget.contractId, ref, idempotencyKey: key);
+        if (!mounted) return;
+        await _adoptServerAttempt(replayed);
+      }
+    } catch (e) {
+      if (mounted) setState(() {
+        _fundingRequestUnconfirmed = true;
+        _paymentStarted = true;
+        _error = _safeError(e);
+      });
+    } finally {
+      if (mounted) setState(() => _creatingPayment = false);
+    }
+  }
+
   Future<void> _bootstrap() async {
     if (_bootstrapInFlight || _creatingPayment || _checking ||
         _quoteRetrySeconds > 0) return;
@@ -247,6 +522,8 @@ class _CompanyFundingCheckoutScreenState
           _checkoutUri = null;
           _quote = null;
           _paymentStarted = false;
+          _fundingRequestUnconfirmed = false;
+          _preflightUnavailable = false;
           _pendingAttemptId = null;
           _error = null;
         });
@@ -266,72 +543,46 @@ class _CompanyFundingCheckoutScreenState
         _beginStatusWatch();
         return;
       }
-      // A known attempt must be inspected BEFORE issuing a new quote or fund.
-      // Old contract endpoints sometimes omit payment/client_action fields.
-      String? attemptState;
-      if (savedAttempt == null && savedUri == null &&
-          snapshot.paymentStatus.isEmpty &&
-          snapshot.contractStatus == 'accepted') {
-        // Do not ask for a NEW quote if an older (possibly another build's)
-        // payment is still waiting on Stripe. The contract detail response
-        // does not always include payment status or redirect details.
-        savedAttempt = await _service.findPendingAttemptForContract(widget.contractId);
-        if (savedAttempt != null) {
-          attemptState = 'pending';
-          await PendingStripeAttemptStore.save(widget.contractId, savedAttempt);
-        }
-      }
-      _pendingAttemptId = snapshot.paymentId ?? savedAttempt;
-      if (savedAttempt != null && snapshot.paymentStatus.isEmpty &&
-          attemptState == null) {
-        try {
-          attemptState = await _service.paymentStatusById(savedAttempt, contractId: widget.contractId);
-        } catch (_) {
-          // Fail closed on an unknown payment state: never charge twice.
-        }
-      }
-      if (snapshot.hasPendingPayment ||
-          (savedUri != null && snapshot.paymentStatus.isEmpty &&
-              attemptState != 'failed' && attemptState != 'cancelled') ||
-          (savedAttempt != null &&
-              attemptState != 'failed' && attemptState != 'cancelled')) {
-        // A pending attempt may already have a provider URL in the company
-        // payments API. GET is safe and never starts another payment.
-        Uri? existingUri = snapshot.checkoutUri ?? savedUri;
-        final confirmed = isProviderPaymentConfirmedStatus(
-            attemptState ?? snapshot.paymentStatus);
-        if (existingUri == null && !confirmed) {
-          try {
-            existingUri = await _service.recoverExistingCheckout(
-              widget.contractId,
-              paymentId: snapshot.paymentId ?? savedAttempt,
-            );
-            if (existingUri != null) {
-              await PendingStripeCheckoutStore.save(widget.contractId, existingUri)
-                  .timeout(const Duration(seconds: 3));
-            }
-          } catch (_) { /* Keep the payment guard if server GET fails. */ }
-        }
+      // NEW December 1 contract-scoped attempt API replaces paginating all
+      // /company/payments (which took 8-20 seconds and triggered 429s).
+      // Query the durable key first, then reconcile older attempts if needed.
+      final savedKey = await PendingStripeIdempotencyStore.read(widget.contractId);
+      final attempts = savedKey == null
+          ? await _service.collectionAttempts(widget.contractId)
+          : await _service.collectionAttempts(widget.contractId,
+              idempotencyKey: savedKey);
+      if (!mounted) return;
+      ContractFundingSnapshot? existing = attempts.isEmpty ? null : attempts.first;
+      if (existing == null && savedKey != null) {
+        // A previous build might have opened a session without a key.
+        final others = await _service.collectionAttempts(widget.contractId);
         if (!mounted) return;
-        setState(() {
-          _paymentStarted = true;
-          _checkoutUri = confirmed ? null : existingUri;
-          _quote = null;
-          _error = null;
-          _latestAttemptStatus = attemptState ?? snapshot.paymentStatus;
-        });
-        if (existingUri != null && !confirmed) _scheduleExistingCheckout();
-        _beginStatusWatch();
+        if (others.isNotEmpty) {
+          for (final attempt in others) {
+            if (attempt.isFunded ||
+                isProviderPaymentConfirmedStatus(attempt.paymentStatus) ||
+                !attempt.finalState && !attempt.retryAllowed) {
+              existing = attempt;
+              break;
+            }
+          }
+        }
+      }
+      if (existing != null &&
+          !(existing.finalState && existing.retryAllowed)) {
+        await _adoptServerAttempt(existing);
         return;
       }
-      if (snapshot.paymentStatus == 'failed' ||
-          snapshot.paymentStatus == 'cancelled' ||
-          attemptState == 'failed' || attemptState == 'cancelled') {
-        await PendingStripeCheckoutStore.clear(widget.contractId);
-        await PendingStripeQuoteStore.clear(widget.contractId);
+      if (existing != null && existing.finalState && existing.retryAllowed) {
+        await _clearCompletedPaymentCache();
+      } else if (savedKey == null && attempts.isEmpty) {
+        // The server authoritatively reports zero contract attempts.
+        // Remove *legacy* local unknown markers that predate idempotency.
+        await PendingStripeUncertainStore.clear(widget.contractId);
         await PendingStripeAttemptStore.clear(widget.contractId);
-        _pendingAttemptId = null;
+        await PendingStripeCheckoutStore.clear(widget.contractId);
       }
+      _pendingAttemptId = null;
       // A still-valid, encrypted per-account quote avoids repeated quote POSTs
       // each time the company reopens the same contract payment screen.
       final storedQuote = await PendingStripeQuoteStore.read(widget.contractId);
@@ -398,7 +649,16 @@ class _CompanyFundingCheckoutScreenState
           _error = null;
         });
       } else {
-        if (mounted) setState(() => _error = _safeError(e));
+        final recoveryScheduled = _scheduleBootstrapReadRecovery(e);
+        if (mounted) setState(() {
+          _error = recoveryScheduled ? null : _temporaryReadFailure(e)
+              ? _tr('The server is still busy. No new payment was started. '
+                    'You can return to the contract and check again later.',
+                    'السيرفر ما زال مشغولًا. لم نبدأ دفعة جديدة. '
+                    'يمكن الرجوع للعقد والفحص لاحقًا.',
+                    'Der Server ist weiterhin ausgelastet. Keine neue Zahlung.')
+              : _safeError(e);
+        });
       }
     } finally {
       _bootstrapInFlight = false;
@@ -456,144 +716,95 @@ class _CompanyFundingCheckoutScreenState
     setState(() { _creatingPayment = true; _error = null; });
     var fundRequestWasSent = false;
     try {
-      // Mutation preflight. A stale widget/cache cannot authorize a second
-      // financial attempt after another device already started the checkout.
-      final latest = await _service.contractSnapshot(widget.contractId);
-      if (!mounted) return;
-      if (latest.isFunded || latest.hasPendingPayment ||
-          isProviderPaymentConfirmedStatus(latest.paymentStatus)) {
-        setState(() {
-          _snapshot = latest;
-          _paymentStarted = latest.hasPendingPayment ||
-              isProviderPaymentConfirmedStatus(latest.paymentStatus);
-          _pendingAttemptId = latest.paymentId;
-          _checkoutUri = isProviderPaymentConfirmedStatus(latest.paymentStatus)
-              ? null
-              : (latest.checkoutUri ?? _checkoutUri);
-          _quote = null;
-        });
-        if (latest.paymentId != null) {
-          try {
-            await PendingStripeAttemptStore.save(widget.contractId, latest.paymentId!);
-          } catch (_) { /* Local persistence is best effort. */ }
-        }
-        if (_checkoutUri == null && !isProviderPaymentConfirmedStatus(latest.paymentStatus)) {
-          try {
-            final existingUri = await _service.recoverExistingCheckout(
-                widget.contractId, paymentId: latest.paymentId);
-            if (existingUri != null && mounted) {
-              setState(() => _checkoutUri = existingUri);
-              await PendingStripeCheckoutStore.save(widget.contractId, existingUri)
-                  .timeout(const Duration(seconds: 3));
-            }
-          } catch (_) { /* Do not create a duplicate payment on GET failure. */ }
-        }
-        if (_checkoutUri != null &&
-            !isProviderPaymentConfirmedStatus(latest.paymentStatus)) {
-          _scheduleExistingCheckout();
-        }
-        if (latest.isFunded) _returnWhenFunded();
-        return;
-      }
+      // Server-side idempotency replaces the old GET-contract / payments-list
+      // race. beginOrResumeFunding checks for another device's active attempt,
+      // then uses ONE UUID stored before POST /fund. Never create a new UUID
+      // when the outcome of the previous request is unknown.
+      // The December API persists the idempotency UUID BEFORE /fund. The
+      // legacy "uncertain" marker is not created for new attempts: a stable
+      // key + GET /collect is the authoritative crash-safe recovery path.
       fundRequestWasSent = true;
-      final result = await _service.fundWithRedirect(widget.contractId, reference);
-      // Important: the POST has already started a financial attempt. Save its
-      // recoverable Checkout URL BEFORE any UI navigation or other store write.
-      // Storage errors cannot stop the browser from opening or cause a retry.
-      if (result.checkoutUri != null) {
-        try {
-          await PendingStripeCheckoutStore.save(widget.contractId, result.checkoutUri!)
-              .timeout(const Duration(seconds: 3));
-        } catch (_) {
-          // Cache is optional; still open the exact server-issued session.
-        }
-      }
-      if (result.paymentId != null) {
-        try {
-          await PendingStripeAttemptStore.save(widget.contractId, result.paymentId!)
-              .timeout(const Duration(seconds: 3));
-        } catch (_) { /* An attempt marker is optional, never a reason to retry funding. */ }
-      }
-      try {
-        await PendingStripeQuoteStore.clear(widget.contractId)
-            .timeout(const Duration(seconds: 3));
-      } catch (_) { /* The quote is invalidated by _paymentStarted regardless. */ }
-      if (!mounted) return;
-      setState(() {
-        _snapshot = result;
-        _paymentStarted = true;
-        _checkoutUri = result.checkoutUri;
-        _pendingAttemptId = result.paymentId;
-        _latestAttemptStatus = result.paymentStatus;
-      });
-      if (kDebugMode) {
-        debugPrint('[TOTOTL][STRIPE][FUND_STARTED] '
-            'contract=${widget.contractId} status=${result.paymentStatus} '
-            'hasRedirect=${result.checkoutUri != null}');
-      }
-      if (result.checkoutUri != null) {
-        _autoCheckoutScheduled = true;
-        await _openCheckout();
-      } else if (!result.isFunded) {
-        setState(() => _error = _tr(
-              'Payment was started but the server did not return a Stripe redirect link. '
-                  'Check payment status rather than submitting another charge.',
-              'بدأ طلب الدفع لكن السيرفر ما رجّع رابط Stripe. '
-                  'افحصي حالة الدفع بدل إعادة طلب تحصيل جديد.',
-              'Zahlung gestartet, aber kein Stripe-Link erhalten.',
-            ));
-      }
-      _beginStatusWatch();
+      final result = await _service.beginOrResumeFunding(widget.contractId, reference);
+      await _adoptServerAttempt(result);
+      if (kDebugMode) debugPrint('[TOTOTL][STRIPE][KEYED_FUND] '
+          'contract=${widget.contractId} attempt=${result.paymentId ?? '-'} '
+          'hasRedirect=${result.checkoutUri != null}');
     } catch (e) {
       if (!fundRequestWasSent) {
-        // A read-only preflight failure never started a payment. Keep the
-        // quoted amount and let the user retry after connectivity improves.
-        if (mounted) setState(() => _error = _safeError(e));
+        // Only the read-only preflight failed; no financial POST was sent.
+        // One delayed recheck after the shared 429 window is safe, unlike
+        // automatically retrying /fund after an ambiguous response.
+        if (_temporaryReadFailure(e) && mounted &&
+            _automaticPreflightRecoveries < 1) {
+          _automaticPreflightRecoveries++;
+          _preflightRecoveryTimer?.cancel();
+          _preflightRecoveryTimer = Timer(_safeReadDelay(e), () {
+            _preflightRecoveryTimer = null;
+            if (mounted && !_paymentStarted && !_funded && _quote != null) {
+              unawaited(_startFunding(skipDialog: true));
+            }
+          });
+          setState(() => _error = null);
+        } else if (mounted) {
+          setState(() => _error = _temporaryReadFailure(e)
+              ? _tr('The server is still busy; no new payment was sent. '
+                    'Please check the contract later.',
+                    'السيرفر ما زال مشغولًا؛ لم نرسل أي طلب دفع جديد. '
+                    'افحصي العقد لاحقًا.',
+                    'Server ausgelastet. Keine Zahlung gesendet.')
+              : _safeError(e));
+        }
         return;
       }
-      // Financial POSTs are never retried automatically. A 422 saying
-      // "Attempt #N is still pending" proves the server already has an
-      // attempt; asking for another quote/fund cannot solve it.
-      if (e is CompanyPaymentApiException && e.isPendingAttemptConflict) {
-        final attemptId = e.pendingAttemptId;
-        if (attemptId != null) {
-          try {
-            await PendingStripeAttemptStore.save(widget.contractId, attemptId);
-          } catch (_) { /* Secure persistence is best-effort. */ }
-        }
-        if (!mounted) return;
-        setState(() {
-          _pendingAttemptId = attemptId ?? _pendingAttemptId;
-          _latestAttemptStatus = 'pending';
-          _paymentStarted = true;
+      // The mutation has been sent with a persisted key. A 503 is not a
+      // failure receipt. Recover by the exact key; never mint another UUID.
+      if (e is FundingAttemptClosedException) {
+        await _clearCompletedPaymentCache();
+        if (mounted) setState(() {
+          _paymentStarted = false;
+          _fundingRequestUnconfirmed = false;
           _quote = null;
+          _error = _tr('Previous attempt closed. Request a fresh quote.',
+              'المحاولة السابقة انتهت. اطلبي عرض سعر جديدًا.',
+              'Vorheriger Versuch abgeschlossen. Neues Angebot anfordern.');
+        });
+      } else {
+        if (mounted) setState(() {
+          _paymentStarted = true;
+          _fundingRequestUnconfirmed = true;
           _error = null;
         });
-        await PendingStripeQuoteStore.clear(widget.contractId);
-        if (kDebugMode) debugPrint('[TOTOTL][STRIPE][PENDING_CONFLICT] '
-            'contract=${widget.contractId} attempt=${_pendingAttemptId ?? '-'} '
-            'http=${e.statusCode}');
-        // Request the status once. GET cannot recreate the old Stripe URL.
-        await _checkServerStatus();
-      } else {
-        // For network timeouts, the server might have accepted the mutation.
-        // Keep payment blocked until an authoritative status check.
-        if (mounted) setState(() => _paymentStarted = true);
-        await _checkServerStatus();
-        if (!mounted) return;
-        if (e is CompanyPaymentApiException && e.statusCode == 422 &&
-            _snapshot?.hasPendingPayment != true &&
-            _pendingAttemptId == null) {
-          await PendingStripeQuoteStore.clear(widget.contractId);
-          if (!mounted) return;
-          setState(() {
-            _paymentStarted = false;
-            _quote = null;
-            _error = _safeError(e);
-          });
-        } else {
-          setState(() => _error = _safeError(e));
-        }
+        try {
+          if (e is CompanyPaymentApiException && e.statusCode == 422 &&
+              !e.isPendingAttemptConflict) {
+            final key = await PendingStripeIdempotencyStore.read(widget.contractId);
+            final existing = key == null ? null :
+                await _service.keyedAttempt(widget.contractId, key);
+            if (existing != null) {
+              await _adoptServerAttempt(existing);
+              return;
+            }
+          }
+          if (e is CompanyPaymentApiException && e.statusCode == 422 &&
+              !e.isPendingAttemptConflict) {
+            // Only after the server verified the key has NO attempt, also
+            // check other-device attempts before dropping a rejected quote.
+            final others = await _service.latestActionableAttempt(widget.contractId);
+            if (others != null && !others.finalState) {
+              await _adoptServerAttempt(others);
+              return;
+            }
+            await _clearCompletedPaymentCache();
+            if (mounted) setState(() {
+              _paymentStarted = false;
+              _fundingRequestUnconfirmed = false;
+              _quote = null;
+              _error = _safeError(e);
+            });
+            return;
+          }
+        } catch (_) { /* Preserve the UUID if status cannot be verified. */ }
+        if (mounted) setState(() => _error = _safeError(e));
       }
     } finally {
       if (mounted) setState(() => _creatingPayment = false);
@@ -633,103 +844,54 @@ class _CompanyFundingCheckoutScreenState
     if (!mounted || _checking || _openedProvider) return;
     setState(() { _checking = true; _error = null; });
     try {
-      final result = await _service.contractSnapshot(widget.contractId);
+      final key = await PendingStripeIdempotencyStore.read(widget.contractId);
+      final remote = key == null
+          ? await _service.collectionAttempts(widget.contractId)
+          : await _service.collectionAttempts(widget.contractId,
+              idempotencyKey: key);
       if (!mounted) return;
-
-      if (result.isFunded) {
+      var attempt = remote.isEmpty ? null : remote.first;
+      if (attempt == null && key != null) {
+        // A previous client version may have started this payment unkeyed.
+        final others = await _service.collectionAttempts(widget.contractId);
+        if (!mounted) return;
+        for (final entry in others) {
+          if (!entry.finalState ||
+              isProviderPaymentConfirmedStatus(entry.paymentStatus)) {
+            attempt = entry;
+            break;
+          }
+        }
+      }
+      if (attempt != null) await _adoptServerAttempt(attempt, openCheckout: false);
+      if (!mounted) return;
+      // GET contract is needed only to distinguish provider confirmation from
+      // contract activation; it NEVER creates a payment attempt.
+      final contract = await _service.contractSnapshot(widget.contractId);
+      if (!mounted) return;
+      if (contract.isFunded) {
         _statusTimer?.cancel();
-        setState(() {
-          _snapshot = result;
-          _latestAttemptStatus = result.paymentStatus;
-          _checkoutUri = null;
-          _paymentStarted = false;
-          _pendingAttemptId = null;
-          _error = null;
-        });
+        setState(() { _snapshot = contract; _checkoutUri = null; });
         await _clearCompletedPaymentCache();
         _returnWhenFunded();
         return;
       }
-
-      final trackedId = result.paymentId ?? _pendingAttemptId;
-      String? attemptStatus;
-      Uri? recoveredUri = result.checkoutUri;
-      // One attempt-specific GET is enough for normal polling. Its response
-      // may carry a client_action URL not present in contract details.
-      if (trackedId != null &&
-          (result.paymentStatus.isEmpty || recoveredUri == null)) {
-        try {
-          final attempt = await _service.paymentAttemptStatus(
-            widget.contractId, trackedId);
-          final payload = attempt['data'];
-          attemptStatus = CompanyCollectionService.collectionAttemptStatus(
-              payload);
-          recoveredUri ??= ContractFundingSnapshot.extractCheckoutUri(payload);
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint('[TOTOTL][STRIPE][ATTEMPT_READ_UNAVAILABLE] '
-                'contract=${widget.contractId} attempt=$trackedId '
-                'type=${e.runtimeType}');
-          }
-          // Missing status is NOT permission to create another charge.
-        }
+      _automaticStatusRecoveries = 0;
+      _statusTemporarilyUnavailable = false;
+      if (attempt == null && key != null) {
+        // The same-key replay button is available; do not poll indefinitely.
+        setState(() { _paymentStarted = true; _fundingRequestUnconfirmed = true; });
       }
-      if (!mounted) return;
-      final observedStatus = attemptStatus ?? result.paymentStatus;
-      final providerConfirmed = isProviderPaymentConfirmedStatus(observedStatus);
-      final usableCheckoutUri = providerConfirmed ? null : recoveredUri;
-      setState(() {
-        _snapshot = result;
-        _pendingAttemptId = trackedId;
-        if (observedStatus.isNotEmpty) {
-          _latestAttemptStatus = observedStatus;
-        }
-        if (usableCheckoutUri != null) _checkoutUri ??= usableCheckoutUri;
-        if (result.hasPendingPayment || trackedId != null ||
-            const {'pending', 'processing', 'requires_action'}.contains(observedStatus) ||
-            isProviderPaymentConfirmedStatus(observedStatus)) {
-          _paymentStarted = true;
-        }
-      });
-
-      if (providerConfirmed) {
-        // The provider may be paid while contract activation is still pending.
-        // Never reopen a paid Checkout or claim the contract is Active.
-        if (mounted) setState(() => _checkoutUri = null);
-        try {
-          await PendingStripeCheckoutStore.clear(widget.contractId)
-              .timeout(const Duration(seconds: 3));
-        } catch (_) { /* Best-effort cleanup. */ }
-      } else if (usableCheckoutUri != null) {
-        try {
-          await PendingStripeCheckoutStore.save(widget.contractId, usableCheckoutUri)
-              .timeout(const Duration(seconds: 3));
-        } catch (_) { /* The URL still works even if local storage fails. */ }
-        _scheduleExistingCheckout();
-      }
-
-      if (const {'failed', 'cancelled'}.contains(observedStatus)) {
-        _statusTimer?.cancel();
-        await _clearCompletedPaymentCache();
-        if (mounted) setState(() {
-          _paymentStarted = false;
-          _pendingAttemptId = null;
-          _checkoutUri = null;
-          _quote = null;
-          _error = _tr(
-            'The previous attempt was closed. Open funding to request a new quote.',
-            'المحاولة السابقة انتهت. افتحي التمويل لطلب عرض سعر جديد.',
-            'Vorheriger Zahlungsversuch wurde beendet.');
-        });
-      }
-      if (kDebugMode) {
-        debugPrint('[TOTOTL][STRIPE][SERVER_STATUS] '
-            'contract=${widget.contractId} contractState=${result.contractStatus} '
-            'paymentState=$observedStatus funded=${result.isFunded} '
-            'hasCheckout=${_checkoutUri != null}');
-      }
+      if (kDebugMode) debugPrint('[TOTOTL][STRIPE][SERVER_STATUS] '
+          'contract=${widget.contractId} contract=${contract.contractStatus} '
+          'attempt=${attempt?.paymentId ?? '-'} status=${attempt?.paymentStatus ?? '-'} '
+          'hasCheckout=${attempt?.checkoutUri != null}');
     } catch (e) {
-      if (mounted) setState(() => _error = _safeError(e));
+      if (_temporaryReadFailure(e)) _schedulePaymentStatusReadRecovery(e);
+      if (mounted) setState(() {
+        _statusTemporarilyUnavailable = true;
+        _error = _temporaryReadFailure(e) ? null : _safeError(e);
+      });
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -738,11 +900,14 @@ class _CompanyFundingCheckoutScreenState
   void _beginStatusWatch() {
     _statusTimer?.cancel();
     if (!mounted || !_paymentStarted || _funded) return;
+    // Without a known attempt, repeated polling causes expensive GET loops
+    // but cannot establish that POST /fund ever created a Stripe session.
+    if (_fundingRequestUnconfirmed || _preflightUnavailable ||
+        _statusRecoveryTimer?.isActive == true) return;
     _pollCount = 0;
-    // No infinite requests when the provider has no confirmation yet.
-    // The customer may return later; explicit status checks remain available.
-    _statusTimer = Timer.periodic(const Duration(seconds: 40), (timer) {
-      if (!mounted || _funded || _pollCount >= 6) {
+    // Three slow, bounded reads, not an infinite poll. User can check manually.
+    _statusTimer = Timer.periodic(const Duration(seconds: 50), (timer) {
+      if (!mounted || _funded || _pollCount >= 3) {
         timer.cancel();
         return;
       }
@@ -821,10 +986,23 @@ class _CompanyFundingCheckoutScreenState
                 ),
               ),
               const SizedBox(height: 12),
-              if (_preparing || _creatingPayment)
-                const Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Center(child: CircularProgressIndicator()),
+              if (_preparing || _creatingPayment || _checking ||
+                  _bootstrapRecoveryTimer?.isActive == true ||
+                  _statusRecoveryTimer?.isActive == true ||
+                  _preflightRecoveryTimer?.isActive == true)
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(children: [
+                    const NetworkShimmer(height: 16, width: 190, radius: 8),
+                    const SizedBox(height: 9),
+                    const NetworkShimmer(height: 10, width: 245, radius: 6),
+                    const SizedBox(height: 9),
+                    Text(_tr('Checking securely with the server…',
+                        'جارٍ التحقق بأمان من السيرفر…',
+                        'Sichere Serverprüfung läuft…'),
+                        style: const TextStyle(fontSize: 11,
+                            color: Colors.black54)),
+                  ]),
                 ),
               if (q != null && !_autoFundStarted) Card(
                 child: Padding(
@@ -854,12 +1032,23 @@ class _CompanyFundingCheckoutScreenState
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        Icon(_funded ? Icons.verified_rounded : Icons.hourglass_top_rounded,
+                        Icon(_funded ? Icons.verified_rounded :
+                            (_fundingRequestUnconfirmed || _preflightUnavailable)
+                                ? Icons.info_outline_rounded
+                                : Icons.hourglass_top_rounded,
                             color: _funded ? Colors.green : AppColors.blue, size: 29),
                         const SizedBox(height: 7),
                         Text(_funded
                               ? _tr('Funding confirmed by the server',
                                   'تم تأكيد التمويل من السيرفر', 'Zahlung bestätigt')
+                              : _preflightUnavailable
+                                  ? _tr('Payment availability could not be checked',
+                                      'تعذّر فحص محاولات الدفع السابقة',
+                                      'Zahlungsstatus konnte nicht geprüft werden')
+                              : _fundingRequestUnconfirmed
+                                  ? _tr('Funding request outcome is unknown',
+                                      'نتيجة طلب التمويل غير مؤكدة',
+                                      'Ausgang der Zahlungsanfrage unbekannt')
                               : isProviderPaymentConfirmedStatus(_latestAttemptStatus ?? snapshot?.paymentStatus)
                                   ? _tr('Payment recorded; waiting for contract activation',
                                       'الدفع مسجّل، بانتظار تفعيل العقد من السيرفر',
@@ -894,13 +1083,30 @@ class _CompanyFundingCheckoutScreenState
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
-                    _tr('Waiting for the existing payment session. Stripe opens automatically if a valid Checkout URL is supplied by the server. No new payment will be created.',
-                        'جارٍ فحص جلسة الدفع الحالية. إذا أرسل السيرفر رابط Stripe صالحًا، رح تنفتح الصفحة تلقائيًا بدون إنشاء دفعة ثانية.',
-                        'Bestehende Zahlungssitzung wird geprüft.'),
+                    _preflightUnavailable
+                      ? _tr('The server could not check for an existing payment. No new payment was started. Please retry the preflight later.',
+                          'فشل فحص محاولات الدفع بسبب السيرفر؛ ما أرسلنا طلب تمويل جديد. بعد تحسن الاتصال افحصي من جديد.',
+                          'Zahlungsprüfung nicht verfügbar; keine Zahlung gestartet.')
+                      : _fundingRequestUnconfirmed
+                      ? _tr('The result is temporarily unavailable. Resume using the SAME saved key; this cannot create a second Stripe attempt.',
+                          'نتيجة الطلب مش واضحة بعد. اضغطي استعادة نفس المحاولة؛ التطبيق بيستخدم نفس المفتاح المحفوظ، بدون إنشاء دفعة مكررة.',
+                          'Zahlungsstatus unklar. Keine zweite Zahlung senden.')
+                      : _tr('An existing payment attempt has no resumable Stripe link. Check server status; contact support if the provider cannot recover the session.',
+                          'في محاولة دفع موجودة بدون رابط Stripe قابل للمتابعة. افحصي الحالة وتواصلي مع الدعم إذا ما رجع الرابط.',
+                          'Bestehende Zahlung ohne wiederherstellbaren Link.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 11, color: Colors.black54),
                   ),
                 ),
+              ],
+              if (_statusTemporarilyUnavailable &&
+                  (_paymentStarted || _preflightUnavailable)) ...[
+                const SizedBox(height: 8),
+                Text(_tr('Server verification is temporarily unavailable. No additional payment was sent.',
+                    'فحص السيرفر غير متاح مؤقتًا. ما انرسل أي طلب دفع إضافي.',
+                    'Serverprüfung vorübergehend nicht verfügbar.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.black54, fontSize: 11)),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -932,16 +1138,42 @@ class _CompanyFundingCheckoutScreenState
                 ),
                 const SizedBox(height: 7),
               ],
-              if (_error != null)
+              if (_preflightUnavailable && !_checking)
                 OutlinedButton.icon(
-                  onPressed: _checking ? null : _checkServerStatus,
+                  onPressed: () {
+                    _statusTimer?.cancel();
+                    setState(() {
+                      _preflightUnavailable = false;
+                      _paymentStarted = false;
+                      _error = null;
+                    });
+                    unawaited(_bootstrap()); // includes a fresh preflight
+                  },
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(_tr('Recheck and prepare Stripe session',
+                      'إعادة التحقق وتجهيز جلسة الدفع', 'Zahlung prüfen und vorbereiten')),
+                ),
+              if ((_error != null || (pending && _checkoutUri == null &&
+                  !_preflightUnavailable)) && !_funded)
+                OutlinedButton.icon(
+                  onPressed: _checking || _statusRecoveryTimer?.isActive == true
+                      ? null : _checkServerStatus,
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(_checking
                       ? _tr('Checking...', 'جارٍ التحقق...', 'Prüfung...')
                       : _tr('Check server payment status', 'فحص حالة الدفع من السيرفر',
                           'Zahlungsstatus prüfen')),
                 ),
-              if (!_paymentStarted && !_preparing && q == null && !_funded)
+              if (_fundingRequestUnconfirmed && !_funded)
+                OutlinedButton.icon(
+                  onPressed: _checking || _creatingPayment ? null : _resumeSameFundingAttempt,
+                  icon: const Icon(Icons.replay_rounded),
+                  label: Text(_tr('Resume same Stripe attempt',
+                      'استعادة نفس محاولة Stripe',
+                      'Denselben Stripe-Versuch fortsetzen')),
+                ),
+              if (!_paymentStarted && !_preparing && q == null && !_funded &&
+                  _bootstrapRecoveryTimer?.isActive != true)
                 OutlinedButton.icon(
                   onPressed: _quoteRetrySeconds > 0 ? null : _bootstrap,
                   icon: const Icon(Icons.refresh_rounded),
@@ -961,7 +1193,8 @@ class _CompanyFundingCheckoutScreenState
                   Navigator.of(context).pop(
                     _funded
                       ? CompanyFundingOutcome.fundingConfirmed
-                      : _paymentStarted
+                      : _paymentStarted &&
+                          !_fundingRequestUnconfirmed && !_preflightUnavailable
                         ? CompanyFundingOutcome.collectionStarted
                         : CompanyFundingOutcome.collectionUnconfirmed,
                   );

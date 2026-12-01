@@ -14,6 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_request_focus.dart';
+import '../../../../core/widgets/network_shimmer.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -30,6 +32,8 @@ import '../../../reviews/screens/submit_review_screen.dart';
 import '../../../reviews/services/review_service.dart';
 import '../../models/contract_submission_model.dart';
 import '../../services/company_contract_service.dart';
+import '../../services/company_collection_service.dart';
+import '../../services/company_checkout_prewarmer.dart';
 import '../../services/company_job_service.dart';
 import 'company_contract_location_screen.dart';
 import 'company_contracts_screen.dart';
@@ -81,10 +85,16 @@ class _CompanyContractDetailScreenState
   bool _changed = false;
   bool _openingChat = false;
   bool _openingFundingCheckout = false;
+  bool _preparingFunding = false;
+  Future<PreparedCompanyCheckout>? _fundingPreparation;
+  PreparedCompanyCheckout? _preparedFunding;
+  Map<String, dynamic>? _fundingQuote;
+  int? _fundingPreparationContractId;
   bool _openingExternal = false;
   bool _retryingLocation = false;
   bool _retryingSubmissions = false;
   bool _loadingSubmissionSection = false;
+  bool _applicantContextRequested = false;
   int _contractLoadSerial = 0;
   bool _checkingReviewStatus = false;
   bool _hasSubmittedReview = false;
@@ -748,12 +758,21 @@ class _CompanyContractDetailScreenState
       _refreshing = false;
     });
 
-    unawaited(_refreshLocationSection(freshContract,
-        initial: initial, loadSerial: loadSerial));
-    unawaited(_refreshSubmissionSection(freshContract,
-        initial: initial, loadSerial: loadSerial));
-    unawaited(_refreshApplicantContext(freshContract,
-        loadSerial: loadSerial));
+    // Funding is the primary action on accepted contracts. The old flow
+    // started applicant-drone and optional-location GETs immediately; both
+    // occupied the global request slots while the quote/Stripe session waited.
+    // Give checkout preparation a head start before optional network reads.
+    if (freshContract.canFund && _fundingPreparationContractId != freshContract.id) {
+      unawaited(_prepareFundingCheckout(freshContract));
+    }
+    final paymentPrep = _fundingPreparation;
+    if (freshContract.canFund && _preparingFunding && paymentPrep != null) {
+      unawaited(_loadSecondaryAfterPaymentHeadStart(
+        freshContract, paymentPrep, initial: initial, loadSerial: loadSerial));
+    } else {
+      _startSecondaryContractRequests(freshContract,
+          initial: initial, loadSerial: loadSerial);
+    }
     if (freshContract.isCompleted) {
       unawaited(_loadReviewStatus(freshContract));
     } else if (mounted &&
@@ -764,6 +783,46 @@ class _CompanyContractDetailScreenState
         _hasSubmittedReview = false;
         _reviewStatusError = null;
       });
+    }
+  }
+
+  /// Let funding obtain the server quote/attempt before optional sections
+  /// compete for two slow API slots. A 25-second ceiling prevents permanent
+  /// starvation if the provider is unhealthy. We skip background work while
+  /// the separate payment route is visible; detail refreshes on return.
+  Future<void> _loadSecondaryAfterPaymentHeadStart(
+    CompanyContractModel contract,
+    Future<PreparedCompanyCheckout> preparation, {
+    required bool initial,
+    required int loadSerial,
+  }) async {
+    await Future.any<void>([
+      preparation.then<void>((_) {},
+          onError: (Object _, StackTrace __) {}),
+      Future<void>.delayed(const Duration(seconds: 25)),
+    ]);
+    if (!mounted || loadSerial != _contractLoadSerial ||
+        _contract?.id != contract.id ||
+        ModalRoute.of(context)?.isCurrent == false) return;
+    _startSecondaryContractRequests(contract,
+        initial: initial, loadSerial: loadSerial);
+  }
+
+  void _startSecondaryContractRequests(
+    CompanyContractModel contract, {
+    required bool initial,
+    required int loadSerial,
+  }) {
+    unawaited(_refreshLocationSection(contract,
+        initial: initial, loadSerial: loadSerial));
+    unawaited(_refreshSubmissionSection(contract,
+        initial: initial, loadSerial: loadSerial));
+    // Applicant enrichment is cosmetic on an accepted contract. Suppress it
+    // entirely on the funding path: another slow paginated request can hold
+    // the scarce API permits and provoke a reverse-proxy 429.
+    if (!contract.canFund && !_applicantContextRequested) {
+      _applicantContextRequested = true;
+      unawaited(_refreshApplicantContext(contract, loadSerial: loadSerial));
     }
   }
 
@@ -1037,6 +1096,7 @@ class _CompanyContractDetailScreenState
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ChatScreen(
+            contractId: widget.contractId,
             currentUserId:
             currentUserId.toString(),
             currentUserName:
@@ -1119,6 +1179,41 @@ class _CompanyContractDetailScreenState
     }
   }
 
+  Future<void> _prepareFundingCheckout(CompanyContractModel contract) async {
+    if (_fundingPreparationContractId == contract.id) return;
+    _fundingPreparationContractId = contract.id;
+    if (mounted) setState(() => _preparingFunding = true);
+    // Quote prefetch is the only important network work on this screen.
+    // Pause queued inbox/dashboard/applicant reads until this preflight ends.
+    final preparationFocus = ApiRequestFocus.startPayment();
+    final task = CompanyCheckoutPrewarmer(
+      CompanyCollectionService(_apiClient),
+    ).prepare(contract, onQuote: (quote) {
+      if (mounted && _contract?.id == contract.id) {
+        setState(() => _fundingQuote = quote);
+      }
+    });
+    _fundingPreparation = task;
+    try {
+      final prepared = await task;
+      if (!mounted || _contract?.id != contract.id) return;
+      setState(() {
+        _preparedFunding = prepared;
+        _preparingFunding = false;
+      });
+    } catch (e) {
+      // Read-only quote failures are handled by the existing checkout screen.
+      // A financial POST failure is tracked inside the prewarmer, and never
+      // retried by this detail screen.
+      if (!mounted || _contract?.id != contract.id) return;
+      setState(() => _preparingFunding = false);
+      debugPrint('[TOTOTL][PAYMENT][PREWARM_UNAVAILABLE] '
+          'contract=${contract.id} type=${e.runtimeType}');
+    } finally {
+      preparationFocus.release();
+    }
+  }
+
   Future<void> _fund() async {
     final contract = _contract;
     if (contract == null || !contract.canFund || _openingFundingCheckout) {
@@ -1126,14 +1221,21 @@ class _CompanyContractDetailScreenState
     }
 
     setState(() => _openingFundingCheckout = true);
+    // A payment flow must not compete with applicants, inbox and dashboard
+    // reads that have not started yet. Release even when navigation fails.
+    final paymentFocus = ApiRequestFocus.startPayment();
     try {
-      // The payment screen gets a server quote before calling the new
-      // /fund {quote_reference, method: redirect} Stripe endpoint.
+      // Open immediately. When quote preparation is still underway, the
+      // checkout screen awaits that same future; we do NOT make the user
+      // stare at a frozen "Opening checkout" button on contract details.
+      final session = _preparedFunding;
       final outcome = await Navigator.of(context).push<CompanyFundingOutcome>(
         MaterialPageRoute(
           builder: (_) => CompanyFundingCheckoutScreen(
             contractId: contract.id,
             amountLabel: contract.amountLabel,
+            initialPreparedSession: session,
+            initialPreparationFuture: session == null ? _fundingPreparation : null,
           ),
         ),
       );
@@ -1150,12 +1252,14 @@ class _CompanyContractDetailScreenState
           CompanyFundingOutcome.collectionUnconfirmed =>
             'No payment confirmation yet. Check status before attempting another charge.',
         };
-        _snack(message, error: outcome == CompanyFundingOutcome.collectionUnconfirmed);
+        _snack(message,
+            success: outcome == CompanyFundingOutcome.fundingConfirmed);
       }
       // Refresh the authoritative contract regardless of whether the payment
       // view was closed or submitted. Never fabricate Active locally.
       await _load();
     } finally {
+      paymentFocus.release();
       if (mounted) setState(() => _openingFundingCheckout = false);
     }
   }
@@ -1281,7 +1385,7 @@ class _CompanyContractDetailScreenState
     });
     await _load();
     if (mounted) {
-      _snack('Contract cancelled.', success: true);
+      _snack(updated.companyCancellationOutcome, success: true);
     }
   }
 
@@ -1322,7 +1426,7 @@ class _CompanyContractDetailScreenState
     });
     await _load();
     if (mounted) {
-      _snack('Contract terminated.', success: true);
+      _snack(updated.companyCancellationOutcome, success: true);
     }
   }
 
@@ -4113,55 +4217,95 @@ class _CompanyContractDetailScreenState
             ),
           ),
         ),
-        child: SizedBox(
-          height: 47,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF14B8BF),
-                  Color(0xFF08A0B4),
-                ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_fundingQuote != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Text(
+                  AppLanguage.locale.value.languageCode == 'ar'
+                      ? 'المبلغ حسب السيرفر: '
+                        '${_fundingQuote!['total_payable_amount'] ?? ''} '
+                        '${_fundingQuote!['currency'] ?? ''} شامل الرسوم · '
+                        'الدفع ما بتم إلا بعد تأكيدك داخل Stripe'
+                      : 'Server quote: '
+                        '${_fundingQuote!['currency'] ?? ''} '
+                        '${_fundingQuote!['total_payable_amount'] ?? ''} including fees · '
+                        'No charge until you confirm in Stripe',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5,
+                    color: _ReferenceMissionPalette.navy,
+                    fontWeight: FontWeight.w700),
+                ),
               ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: ElevatedButton.icon(
-              onPressed:
-              _openingFundingCheckout ? null : _fund,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
+            SizedBox(
+              height: 47,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF14B8BF),
+                      Color(0xFF08A0B4),
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(14),
                 ),
-              ),
-              icon: _openingFundingCheckout
-                  ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-                  : const Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 17,
-              ),
-              label: Text(
-                _openingFundingCheckout
-                    ? 'Opening checkout...'
-                    : contract.latestPayment?.status.toLowerCase() == 'pending'
-                        ? 'Continue Stripe payment'
-                        : 'Review payment & fees',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                child: ElevatedButton.icon(
+                  onPressed:
+                  _openingFundingCheckout ? null : _fund,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: _openingFundingCheckout
+                      ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 17,
+                  ),
+                  label: Text(
+                    AppLanguage.locale.value.languageCode == 'ar'
+                        ? (_openingFundingCheckout
+                            ? 'جارٍ فتح الدفع...'
+                            : _preparingFunding
+                                ? 'جارٍ تجهيز الدفع الآمن...'
+                                : _preparedFunding?.canOpenImmediately == true
+                                    ? 'الدفع الآمن عبر Stripe'
+                                    : contract.latestPayment?.status.toLowerCase() == 'pending'
+                                        ? 'متابعة دفع Stripe'
+                                        : 'مراجعة الدفع والرسوم')
+                        : (_openingFundingCheckout
+                            ? 'Opening checkout...'
+                            : _preparingFunding
+                                ? 'Preparing secure payment...'
+                                : _preparedFunding?.canOpenImmediately == true
+                                    ? 'Pay securely with Stripe'
+                                    : contract.latestPayment?.status.toLowerCase() == 'pending'
+                                        ? 'Continue Stripe payment'
+                                        : 'Review payment & fees'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -4488,14 +4632,13 @@ class _CompanyContractDetailScreenState
       background = AppColors.greenBg;
     } else if (contract.isCancelled) {
       title = 'Contract cancelled';
-      message = 'This contract was cancelled before work started.';
+      message = contract.companyCancellationOutcome;
       icon = Icons.cancel_outlined;
       color = AppColors.red;
       background = AppColors.redBg;
     } else if (contract.isTerminated) {
       title = 'Contract terminated';
-      message =
-      'This contract was terminated after work started. Payment handling follows backend policy.';
+      message = contract.companyCancellationOutcome;
       icon = Icons.stop_circle_outlined;
       color = AppColors.red;
       background = AppColors.redBg;
@@ -5210,6 +5353,14 @@ class _CompanyContractDetailScreenState
         ),
         const SizedBox(height: 10),
         _infoRow('Amount', payment.amountLabel),
+        if (payment.isRefunded || payment.isPartiallyRefunded) ...[
+          if (payment.refundedAmount.isNotEmpty)
+            _infoRow('Escrow refunded', payment.refundedAmount),
+          if (payment.feesRefundedAmount.isNotEmpty)
+            _infoRow('Fees refunded', payment.feesRefundedAmount),
+          if (payment.companyRefundLabel.isNotEmpty)
+            _infoRow('Total returned to company', payment.companyRefundLabel),
+        ],
         if (payment.fundedAt != null)
           _infoRow('Funded', _dateTime(payment.fundedAt)),
         if (payment.eligibleReleaseAt != null)
@@ -5272,7 +5423,9 @@ class _CompanyContractDetailScreenState
       return 'The payment is marked as failed. Review the payment record before continuing.';
     }
     if (payment.isRefunded || payment.isPartiallyRefunded) {
-      return 'This payment has a refund recorded by the backend.';
+      return payment.companyRefundLabel.isNotEmpty
+          ? 'The server recorded a refund of ${payment.companyRefundLabel} to your company.'
+          : 'The server recorded a refund. Check payment history for the confirmed amount.';
     }
     if (payment.isCancelled) {
       return 'This payment was cancelled.';
@@ -6017,8 +6170,18 @@ class _DetailLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: CircularProgressIndicator(color: AppColors.blue),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 25),
+      physics: const NeverScrollableScrollPhysics(),
+      children: const [
+        NetworkShimmer(height: 185, radius: 24),
+        SizedBox(height: 13),
+        NetworkShimmer(height: 72, radius: 18),
+        SizedBox(height: 13),
+        NetworkShimmer(height: 142, radius: 18),
+        SizedBox(height: 13),
+        NetworkShimmer(height: 108, radius: 18),
+      ],
     );
   }
 }

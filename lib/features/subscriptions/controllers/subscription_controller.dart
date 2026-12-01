@@ -90,6 +90,33 @@ class SubscriptionController {
     }
   }
 
+  Future<bool> setPaused(bool paused) async {
+    final previous = current;
+    if (previous == null || isActing || !currentLoaded) return false;
+    if (paused && !previous.isActive) return false;
+    if (!paused && previous.status != 'paused') return false;
+    isActing = true;
+    actionErrorMessage = null;
+    try {
+      final updated = paused
+          ? await service.pause(previous.id)
+          : await service.resume(previous.id);
+      current = updated;
+      await refreshAfterAction();
+      // The response can be valid even if a separate GET refresh is delayed.
+      if (!currentLoaded) {
+        actionErrorMessage = 'Operation submitted; status not confirmed. Refresh before another action.';
+        return false;
+      }
+      return paused ? current?.status == 'paused' : current?.isActive == true;
+    } catch (e) {
+      actionErrorMessage = e.toString();
+      return false;
+    } finally {
+      isActing = false;
+    }
+  }
+
   Future<bool> cancelCurrent() async {
     final active = current;
     if (active == null || !active.isActive || isActing) return false;
@@ -98,8 +125,14 @@ class SubscriptionController {
     try {
       current = await service.cancel(active.id);
       await refreshAfterAction();
-      if (currentLoaded && current?.isActive != true) return true;
-      actionErrorMessage ??= 'Cancellation has not been confirmed yet. Please refresh your subscription.';
+      // New API contract: cancellation is non-renewal at the paid period's
+      // end. A still-active subscription with this flag is SUCCESS, not an
+      // error. Entitlements must remain effective until that date.
+      if (currentLoaded &&
+          (current?.cancelAtPeriodEnd == true || current?.isCancelled == true)) {
+        return true;
+      }
+      actionErrorMessage ??= 'Could not verify the non-renewal request. Refresh your subscription.';
       return false;
     } catch (e) {
       actionErrorMessage = e.toString();

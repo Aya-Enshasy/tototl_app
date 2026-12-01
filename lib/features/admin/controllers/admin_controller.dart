@@ -27,6 +27,50 @@ class AdminController {
   bool actionLoading = false;
 
   String? errorMessage;
+  bool lastActionStateConflict = false;
+  final Set<int> _needsStatusRefresh = <int>{};
+
+  bool needsStatusRefresh(int id) => _needsStatusRefresh.contains(id);
+  AdminUserModel? latestUser(int id) => _knownAccounts[id]?.user;
+
+  Future<AdminUserModel?> refreshAccountStatus(int id) async {
+    await _reconcileConflict(id);
+    return _needsStatusRefresh.contains(id) ? null : latestUser(id);
+  }
+
+  /// No GET /admin/users/{id} exists in the supplied API. Refresh only after
+  /// a 422 status conflict, using the documented role-filtered directory.
+  /// Never replay a rejected POST: a second admin may already have acted.
+  Future<void> _reconcileConflict(int id) async {
+    final role = _knownAccounts[id]?.isCompany == true ? 'company' : 'pilot';
+    try {
+      final rows = await service.getUsersByRole(role);
+      for (final user in rows) {
+        if (user.id != id) continue;
+        _needsStatusRefresh.remove(id);
+        final entry = _knownAccounts[id];
+        if (entry != null) _knownAccounts[id] = entry.withUser(user);
+        for (var i = 0; i < pendingPilots.length; i++) {
+          if (pendingPilots[i].user.id == id) {
+            pendingPilots[i] = pendingPilots[i].copyWithUser(user);
+          }
+        }
+        for (var i = 0; i < pendingCompanies.length; i++) {
+          if (pendingCompanies[i].user.id == id) {
+            pendingCompanies[i] = pendingCompanies[i].copyWithUser(user);
+          }
+        }
+        for (var i = 0; i < allCompanies.length; i++) {
+          if (allCompanies[i].user.id == id) {
+            allCompanies[i] = allCompanies[i].copyWithUser(user);
+          }
+        }
+        break;
+      }
+    } catch (_) {
+      // Preserve the conflict warning if the network cannot refresh.
+    }
+  }
 
   int get pendingPilotCount => pendingPilots.length;
 
@@ -248,6 +292,7 @@ class AdminController {
         reason: reason,
       ),
       refreshHistory: true,
+      reconcileUserId: userId,
     );
   }
 
@@ -259,6 +304,7 @@ class AdminController {
         userId,
       ),
       refreshHistory: true,
+      reconcileUserId: userId,
     );
   }
 
@@ -312,15 +358,20 @@ class AdminController {
   Future<AdminUserModel?> _action(
       Future<AdminUserModel> Function() call, {
         int? removePendingUserId,
+        int? reconcileUserId,
         bool refreshHistory = false,
       }) async {
-    if (actionLoading) {
+    if (actionLoading) return null;
+    final id = reconcileUserId ?? removePendingUserId;
+    if (id != null && _needsStatusRefresh.contains(id)) {
+      errorMessage = 'Account status is not verified. Refresh it before another action.';
       return null;
     }
 
     actionLoading = true;
 
     errorMessage = null;
+    lastActionStateConflict = false;
 
     try {
       final updated = await call();
@@ -375,8 +426,17 @@ class AdminController {
 
       return updated;
     } catch (e) {
-      errorMessage = e.toString();
-
+      if (e is AdminException && e.isStateConflict) {
+        lastActionStateConflict = true;
+        final id = reconcileUserId ?? removePendingUserId;
+        if (id != null) _needsStatusRefresh.add(id);
+        // Reconciliation is a read, not a retry of the rejected mutation.
+        final changedId = reconcileUserId ?? removePendingUserId;
+        if (changedId != null) await _reconcileConflict(changedId);
+        errorMessage = '${e.message} Refresh the account status before choosing another action.';
+      } else {
+        errorMessage = e.toString();
+      }
       return null;
     } finally {
       actionLoading = false;

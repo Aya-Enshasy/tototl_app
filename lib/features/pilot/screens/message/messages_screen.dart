@@ -9,7 +9,7 @@ import 'package:tototl_app/features/chat/screens/chat_screen.dart';
 /// Messages entry point used in two ways:
 ///
 /// 1. Bottom navigation -> const MessagesScreen()
-///    Shows the authenticated user's Firebase conversation inbox.
+///    Shows the authenticated user's API-backed conversation inbox.
 ///
 /// 2. Accepted application -> MessagesScreen(companyUserId: ...)
 ///    Loads the CURRENT user identity from UserSessionStorage and opens a direct
@@ -22,13 +22,15 @@ class MessagesScreen extends StatelessWidget {
     this.companyUserId,
     this.companyName = '',
     this.companyPhotoUrl = '',
+    this.contractId,
   });
 
-  /// This must be the company's USER id used by Firebase chat.
+  /// This must be the company's USER id (not profile id).
   /// Do not pass company_profile_id here.
   final int? companyUserId;
   final String companyName;
   final String companyPhotoUrl;
+  final int? contractId;
 
   bool get _hasDirectCompanyTarget =>
       companyUserId != null && companyUserId! > 0;
@@ -43,6 +45,7 @@ class MessagesScreen extends StatelessWidget {
       companyUserId: companyUserId!,
       companyName: companyName,
       companyPhotoUrl: companyPhotoUrl,
+      contractId: contractId,
     );
   }
 }
@@ -52,11 +55,13 @@ class _DirectCompanyChatBridge extends StatefulWidget {
     required this.companyUserId,
     required this.companyName,
     required this.companyPhotoUrl,
+    this.contractId,
   });
 
   final int companyUserId;
   final String companyName;
   final String companyPhotoUrl;
+  final int? contractId;
 
   @override
   State<_DirectCompanyChatBridge> createState() =>
@@ -138,6 +143,7 @@ class _DirectCompanyChatBridgeState extends State<_DirectCompanyChatBridge> {
         : AppLanguage.text('Company');
 
     return ChatScreen(
+      contractId: widget.contractId,
       currentUserId: _currentUserId!.toString(),
       currentUserName: _currentUserName,
       currentUserPhotoUrl: _currentUserPhotoUrl,

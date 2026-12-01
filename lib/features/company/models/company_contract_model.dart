@@ -11,6 +11,11 @@ class CompanyContractPaymentModel {
   final String transactionReference;
   final String failureReason;
   final String refundReference;
+  final String refundedAmount;
+  final String feesRefundedAmount;
+  final String totalRefundedAmount;
+  final String releasedAmount;
+  final String escrowBalance;
 
   const CompanyContractPaymentModel({
     required this.id,
@@ -25,6 +30,11 @@ class CompanyContractPaymentModel {
     required this.transactionReference,
     required this.failureReason,
     required this.refundReference,
+    this.refundedAmount = '',
+    this.feesRefundedAmount = '',
+    this.totalRefundedAmount = '',
+    this.releasedAmount = '',
+    this.escrowBalance = '',
   });
 
   factory CompanyContractPaymentModel.fromJson(Map<String, dynamic> json) {
@@ -41,6 +51,11 @@ class CompanyContractPaymentModel {
       transactionReference: _asString(json['transaction_reference']),
       failureReason: _asString(json['failure_reason']),
       refundReference: _asString(json['refund_reference']),
+      refundedAmount: _asString(json['refunded_amount']),
+      feesRefundedAmount: _asString(json['fees_refunded_amount']),
+      totalRefundedAmount: _asString(json['total_refunded_amount']),
+      releasedAmount: _asString(json['released_amount']),
+      escrowBalance: _asString(json['escrow_balance']),
     );
   }
 
@@ -58,7 +73,19 @@ class CompanyContractPaymentModel {
             transactionReference.isEmpty ? null : transactionReference,
         'failure_reason': failureReason.isEmpty ? null : failureReason,
         'refund_reference': refundReference.isEmpty ? null : refundReference,
+        'refunded_amount': refundedAmount.isEmpty ? null : refundedAmount,
+        'fees_refunded_amount': feesRefundedAmount.isEmpty ? null : feesRefundedAmount,
+        'total_refunded_amount': totalRefundedAmount.isEmpty ? null : totalRefundedAmount,
+        'released_amount': releasedAmount.isEmpty ? null : releasedAmount,
+        'escrow_balance': escrowBalance.isEmpty ? null : escrowBalance,
       };
+
+  bool get hasConfirmedCompanyRefund =>
+      status.toLowerCase() == 'refunded' || status.toLowerCase() == 'partially_refunded';
+
+  /// This is distinct from escrow refunded; it includes any returned fees.
+  /// Never silently substitute the escrow amount for the company's total.
+  String get confirmedCompanyRefund => totalRefundedAmount.trim();
 
   String get statusLabel => _pretty(status);
   bool get isFunded => status.trim().toLowerCase() == 'funded';
@@ -185,6 +212,26 @@ class CompanyContractModel {
   bool get isCompleted => normalizedStatus == 'completed';
   bool get isCancelled => normalizedStatus == 'cancelled';
   bool get isTerminated => normalizedStatus == 'terminated';
+
+  String get companyCancellationOutcome {
+    if (isTerminated) {
+      return 'Work was terminated. Funds may remain held for a documented settlement; no refund is guaranteed yet.';
+    }
+    if (!isCancelled) return 'Contract status must be checked on the server.';
+    final confirmed = payments.where((p) => p.hasConfirmedCompanyRefund &&
+        p.confirmedCompanyRefund.isNotEmpty).toList();
+    if (confirmed.isNotEmpty) {
+      final amountDetails = confirmed
+          .map((p) => '${p.confirmedCompanyRefund} ${p.currency}')
+          .join(' + ');
+      return 'Company refund confirmed by server: $amountDetails (including refunded fees where applicable).';
+    }
+    if (payments.any((p) => p.status.toLowerCase() == 'held' ||
+        p.status.toLowerCase() == 'disputed')) {
+      return 'Contract cancelled. Funds are held for review; a refund has not been confirmed.';
+    }
+    return 'Contract cancelled. Refund status is not yet confirmed; check the payment record.';
+  }
   bool get isRejected => normalizedStatus == 'rejected';
   bool get canFund => isAccepted;
   bool get canReviewSubmission => isSubmitted;

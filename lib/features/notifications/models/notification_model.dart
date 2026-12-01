@@ -211,6 +211,9 @@ class AppNotificationModel {
   bool get isSubscriptionStatusChanged =>
       type == 'subscription_status_changed';
 
+  bool get isSettlementPending => type == 'settlement_pending';
+  bool get isProviderRefunded => type == 'provider_refunded';
+
   bool get isReviewReceived =>
       type == 'review_received';
 
@@ -270,6 +273,12 @@ class AppNotificationModel {
 
       case 'subscription_status_changed':
         return 'Subscription Update';
+
+      case 'settlement_pending':
+        return 'Settlement review required';
+
+      case 'provider_refunded':
+        return 'Provider refund recorded';
 
       case 'review_received':
         return 'New Review';

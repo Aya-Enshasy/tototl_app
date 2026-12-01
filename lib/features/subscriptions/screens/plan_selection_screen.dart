@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:tototl_app/core/localization/app_language.dart';
 import 'package:tototl_app/core/theme/app_colors.dart';
@@ -15,6 +16,7 @@ import '../controllers/subscription_entitlements_controller.dart';
 import '../models/subscription_models.dart';
 import '../models/subscription_plan_catalog.dart';
 import '../services/subscription_service.dart';
+import 'subscription_checkout_screen.dart';
 import '../services/subscription_entitlements_service.dart';
 
 class PlanSelectionScreen extends StatefulWidget {
@@ -266,9 +268,26 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
       return;
     }
 
-    // No paid subscription can activate without verified payment.
+    // Paid plans use the server's hosted provider URL. Browser return is NOT
+    // an activation; checkout only closes after GET /subscription confirms it.
     if (!plan.isFree) {
-      await _showPaymentUnavailable(plan);
+      final activated = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => SubscriptionCheckoutScreen(
+          plan: plan,
+          currentSubscriptionId: _subscription.current?.isActive == true
+              ? _subscription.current?.id : null,
+        )),
+      );
+      if (!mounted) return;
+      if (activated == true) {
+        setState(() => _working = true);
+        await _subscription.refreshAfterAction();
+        await _entitlements.refresh();
+        if (!mounted) return;
+        setState(() => _working = false);
+        _snack('${plan.displayName} is active.');
+        if (widget.onboarding) _goHome();
+      }
       return;
     }
 
@@ -368,7 +387,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
           ),
         ),
         content: const LocalizedText(
-          'Your subscription benefits and limits may change.',
+          'Your plan stays active until the paid period ends. Cancelling only turns off the next renewal; it does not issue a refund.',
           style: TextStyle(fontSize: 11.5),
         ),
         actions: [
@@ -402,7 +421,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
 
     _snack(
       success
-          ? 'Subscription cancelled.'
+          ? 'Auto-renewal turned off. Your paid benefits remain until the period ends.'
           : (_subscription.actionErrorMessage ??
           'Unable to cancel subscription.'),
       error: !success,
@@ -411,6 +430,85 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
     if (success) {
       await _loadPlans();
     }
+  }
+
+  Future<void> _changePauseState({required bool pause}) async {
+    if (_working) return;
+    final current = _subscription.current;
+    if (current == null) return;
+    final ok = await showDialog<bool>(context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(pause ? 'Pause subscription?' : 'Resume subscription?'),
+        content: Text(pause
+          ? 'Pausing changes billing. Confirm before continuing.'
+          : 'Resume billing for this subscription?'),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Confirm'))]));
+    if (ok != true || !mounted) return;
+    setState(() => _working = true);
+    final succeeded = await _subscription.setPaused(pause);
+    if (succeeded) await _entitlements.refresh();
+    if (!mounted) return;
+    setState(() => _working = false);
+    _snack(succeeded ? (pause ? 'Subscription paused.' : 'Subscription resumed.')
+      : (_subscription.actionErrorMessage ?? 'Unable to confirm current status.'),
+      error: !succeeded);
+    if (succeeded) await _loadPlans();
+  }
+
+  Future<void> _openPortal() async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      final url = await _subscription.service.openBillingPortal();
+      if (!mounted) return;
+      final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+      if (!opened) throw const SubscriptionException('Could not open billing portal.');
+      _snack('Check the subscription status after returning from the billing portal.');
+    } catch (e) {
+      if (mounted) _snack(e.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _openInvoice(SubscriptionPaymentModel payment) async {
+    if (_working || payment.status == 'refunded') return;
+    setState(() => _working = true);
+    try {
+      final invoice = await _subscription.service.getInvoice(payment.id);
+      final uri = invoice.url ?? invoice.downloadUrl;
+      if (uri == null) {
+        throw const SubscriptionException('This invoice has no available secure link.');
+      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) throw const SubscriptionException('Could not open invoice.');
+    } catch (e) {
+      if (mounted) _snack(e.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _renew(UserSubscriptionModel old) async {
+    if (_working) return;
+    final plan = _subscription.planById(old.subscriptionPlanId);
+    if (plan == null || !plan.isActive || plan.isFree) {
+      _snack('This plan cannot be renewed from this account.', error: true);
+      return;
+    }
+    final activated = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SubscriptionCheckoutScreen(plan: plan,
+        renewSubscriptionId: old.id)));
+    if (!mounted) return;
+    await _subscription.refreshAfterAction();
+    await _entitlements.refresh();
+    if (!mounted) return;
+    _snack(activated == true ? 'Renewal confirmed by the server.'
+      : 'Renewal status refreshed. A payment is not confirmed until the server says so.');
+    await _loadPlans();
   }
 
   Future<void> _showManageSheet() async {
@@ -541,12 +639,61 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
                         style: const TextStyle(fontSize: 12),
                       ),
                       subtitle: Text(
-                        payment.statusLabel,
+                        payment.status == 'refunded'
+                            ? 'Refunded to the original payment method'
+                            : payment.statusLabel,
                         style: const TextStyle(fontSize: 10),
                       ),
+                      trailing: payment.status == 'refunded'
+                          ? const Icon(Icons.reply_rounded, color: Colors.green)
+                          : IconButton(
+                              tooltip: 'View invoice',
+                              onPressed: _working ? null : () {
+                                Navigator.pop(sheetContext);
+                                unawaited(_openInvoice(payment));
+                              },
+                              icon: const Icon(Icons.description_outlined)),
                     ),
 
-                  if (_subscription.current?.isActive == true) ...[
+                  const Divider(height: 20),
+                  if (_subscription.current?.isActive == true)
+                    OutlinedButton.icon(
+                      onPressed: _working ? null : () {
+                        Navigator.pop(sheetContext);
+                        unawaited(_changePauseState(pause: true));
+                      },
+                      icon: const Icon(Icons.pause_circle_outline),
+                      label: const Text('Pause subscription'),
+                    ),
+                  if (_subscription.current?.status == 'paused')
+                    OutlinedButton.icon(
+                      onPressed: _working ? null : () {
+                        Navigator.pop(sheetContext);
+                        unawaited(_changePauseState(pause: false));
+                      },
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('Resume subscription'),
+                    ),
+                  if (_subscription.history.isNotEmpty &&
+                      _subscription.history.first.status == 'expired')
+                    OutlinedButton.icon(
+                      onPressed: _working ? null : () {
+                        Navigator.pop(sheetContext);
+                        unawaited(_renew(_subscription.history.first));
+                      },
+                      icon: const Icon(Icons.autorenew),
+                      label: const Text('Renew expired subscription'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _working ? null : () {
+                      Navigator.pop(sheetContext);
+                      unawaited(_openPortal());
+                    },
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Manage billing and payment method'),
+                  ),
+                  if (_subscription.current?.isActive == true &&
+                      _subscription.current?.cancelAtPeriodEnd != true) ...[
                     const Divider(height: 20),
                     OutlinedButton.icon(
                       onPressed: () {
@@ -660,6 +807,16 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
             ],
           ),
 
+          if (current.cancelAtPeriodEnd) ...[
+            const SizedBox(height: 7),
+            Text(
+              AppLanguage.locale.value.languageCode == 'ar'
+                  ? 'التجديد التلقائي متوقف، والمزايا مستمرة لحد نهاية الفترة المدفوعة.'
+                  : 'Auto-renewal is off. Benefits remain active through the paid period.',
+              style: const TextStyle(fontSize: 11, color: primary,
+                  fontWeight: FontWeight.w700),
+            ),
+          ],
           const SizedBox(height: 8),
 
           Text(

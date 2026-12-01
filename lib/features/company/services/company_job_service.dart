@@ -46,7 +46,7 @@ class CompanyJobService {
           options: _authOptions(token),
         );
 
-        print('MY JOBS RESPONSE PAGE $page: ${response.data}');
+        if (kDebugMode) debugPrint('[TOTOTL][COMPANY][JOBS] page=$page received');
 
         final body = _parseBody(response.data);
         _ensureSuccess(
@@ -129,11 +129,9 @@ class CompanyJobService {
           options: _authOptions(token),
         );
 
-        print(
-          'COMPANY APPLICANTS RESPONSE '
-              '[status=${cleanStatus.isEmpty ? 'all' : cleanStatus}, page=$page]: '
-              '${response.data}',
-        );
+        // A paginated response may contain hundreds of personal records.
+        // Never serialize the full body to logs on the UI isolate.
+        if (kDebugMode) debugPrint('[TOTOTL][COMPANY][APPLICANTS] page=$page received');
 
         final body = _parseBody(response.data);
         _ensureSuccess(
@@ -388,9 +386,7 @@ class CompanyJobService {
         options: _authOptions(token),
       );
 
-      print(
-        'COMPANY PILOT DRONES RESPONSE [$pilotProfileId]: ${response.data}',
-      );
+      if (kDebugMode) debugPrint('[TOTOTL][COMPANY][DRONES] profile=$pilotProfileId received');
 
       final body = _parseBody(response.data);
       _ensureSuccess(

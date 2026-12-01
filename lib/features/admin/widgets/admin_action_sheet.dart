@@ -297,7 +297,7 @@ class _AdminReasonSheetState
                   maxLines:
                   5,
                   maxLength:
-                  500,
+                  2000,
                   textCapitalization:
                   TextCapitalization.sentences,
                   keyboardType:

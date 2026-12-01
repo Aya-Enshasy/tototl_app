@@ -52,6 +52,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen>
 
   Phase3AccountSummary _phase3Summary = const Phase3AccountSummary();
   bool _phase3Loading = true;
+  bool _phase3RequestInFlight = false;
   bool _phase3HasSnapshot = false;
   String? _phase3Error;
 
@@ -145,7 +146,8 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen>
   }
 
   Future<void> _loadPhase3() async {
-    if (_phase3Loading && _phase3HasSnapshot) return;
+    if (_phase3RequestInFlight) return;
+    _phase3RequestInFlight = true;
 
     if (mounted) {
       setState(() {
@@ -168,6 +170,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen>
         _phase3Error = e.toString();
       });
     } finally {
+      _phase3RequestInFlight = false;
       if (mounted) {
         setState(() => _phase3Loading = false);
       }

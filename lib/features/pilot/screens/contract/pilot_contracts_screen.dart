@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/widgets/network_shimmer.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../controllers/pilot_contract_controller.dart';
 import '../../models/pilot_contract_model.dart';
@@ -73,6 +74,8 @@ class _PilotContractsScreenState extends State<PilotContractsScreen>
 
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (!force && lifecycle != AppLifecycleState.resumed) return;
+    if (!force && ModalRoute.of(context)?.isCurrent == false) return;
+    if (!force && !TickerMode.of(context)) return;
 
     _silentRefreshing = true;
 
@@ -1290,21 +1293,15 @@ class _ShimmerLine extends StatelessWidget {
     this.width = double.infinity,
     required this.height,
   });
-
   final double width;
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEEF3F6),
-        borderRadius: BorderRadius.circular(10),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NetworkShimmer(
+    width: width,
+    height: height,
+    radius: 9,
+  );
 }
 
 _ContractVisual _statusVisual(String status) {

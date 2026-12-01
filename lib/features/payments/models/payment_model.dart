@@ -14,6 +14,12 @@ class PaymentModel {
   final DateTime? releasedAt;
   final String failureReason;
   final String refundReference;
+  /// Explicit string amounts from the backend, never derived from local fees.
+  final String refundedAmount;
+  final String feesRefundedAmount;
+  final String totalRefundedAmount;
+  final String releasedAmount;
+  final String escrowBalance;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -33,6 +39,11 @@ class PaymentModel {
     required this.releasedAt,
     required this.failureReason,
     required this.refundReference,
+    this.refundedAmount = '',
+    this.feesRefundedAmount = '',
+    this.totalRefundedAmount = '',
+    this.releasedAmount = '',
+    this.escrowBalance = '',
     required this.createdAt,
     required this.updatedAt,
   });
@@ -54,6 +65,11 @@ class PaymentModel {
       releasedAt: _asDate(json['released_at']),
       failureReason: _asString(json['failure_reason']),
       refundReference: _asString(json['refund_reference']),
+      refundedAmount: _asString(json['refunded_amount']),
+      feesRefundedAmount: _asString(json['fees_refunded_amount']),
+      totalRefundedAmount: _asString(json['total_refunded_amount']),
+      releasedAmount: _asString(json['released_amount']),
+      escrowBalance: _asString(json['escrow_balance']),
       createdAt: _asDate(json['created_at']),
       updatedAt: _asDate(json['updated_at']),
     );
@@ -77,6 +93,14 @@ class PaymentModel {
         ? amount.toStringAsFixed(0)
         : amount.toStringAsFixed(2);
     return '$code $value';
+  }
+
+  /// Company-facing refunds include any returned fees, not only escrow.
+  /// Older responses may not include the totals; never invent that missing sum.
+  String get companyRefundLabel {
+    // The escrow refund alone is NOT necessarily the company total.
+    if (totalRefundedAmount.isEmpty) return '';
+    return '${currency.isEmpty ? 'USD' : currency} $totalRefundedAmount';
   }
 
   String get releaseSummary {

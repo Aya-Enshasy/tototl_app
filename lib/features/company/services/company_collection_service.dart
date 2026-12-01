@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'stripe_checkout_url.dart';
+import 'pending_stripe_checkout_store.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -90,6 +91,11 @@ class CompanyPaymentApiException implements Exception {
       'requestId=$requestId)';
 }
 
+class FundingAttemptClosedException implements Exception {
+  const FundingAttemptClosedException();
+  @override String toString() => 'Funding attempt is final; request a new quote.';
+}
+
 /// Parses payment metadata returned by /fund or /contracts/{id}. The payment
 /// provider, not the client, is the authority for whether funds arrived.
 class ContractFundingSnapshot {
@@ -99,6 +105,8 @@ class ContractFundingSnapshot {
     this.paymentId,
     this.checkoutUri,
     this.isTestSession = false,
+    this.finalState = false,
+    this.retryAllowed = false,
   });
 
   final String contractStatus;
@@ -106,6 +114,8 @@ class ContractFundingSnapshot {
   final int? paymentId;
   final Uri? checkoutUri;
   final bool isTestSession;
+  final bool finalState;
+  final bool retryAllowed;
 
   bool get isFunded => const {
         'active', 'in_progress', 'submitted', 'completed',
@@ -186,6 +196,8 @@ class ContractFundingSnapshot {
       paymentId: id,
       checkoutUri: checkout,
       isTestSession: sessionId.startsWith('cs_test_'),
+      finalState: payment?['final'] == true,
+      retryAllowed: payment?['retry_allowed'] == true,
     );
   }
 }
@@ -193,6 +205,12 @@ class ContractFundingSnapshot {
 class CompanyCollectionService {
   CompanyCollectionService(this.api);
   final ApiClient api;
+
+  // POST /quote is read-like and may safely be coalesced while in flight.
+  // /fund is not retried. Two simultaneous callers must share ONE mutation
+  // future instead of dispatching two separate financial requests.
+  static final Map<String, Future<Map<String, dynamic>>> _inFlightQuotes = {};
+  static final Map<String, Future<ContractFundingSnapshot>> _inFlightFunds = {};
 
   Future<Options> _auth() async {
     final token = await TokenStorage.getAccessToken();
@@ -221,12 +239,30 @@ class CompanyCollectionService {
 
   /// The server computes and stores all fees; Flutter never submits an amount.
   Future<Map<String, dynamic>> quote(int contractId) async {
+    final options = await _auth();
+    final auth = options.headers?['Authorization']?.toString() ?? '';
+    // Scope by user token; the key is never logged or transmitted.
+    final key = '$auth:contract:$contractId:card';
+    final existing = _inFlightQuotes[key];
+    if (existing != null) return existing;
+    final task = _fetchQuote(contractId, options);
+    _inFlightQuotes[key] = task;
+    try {
+      return await task;
+    } finally {
+      if (identical(_inFlightQuotes[key], task)) _inFlightQuotes.remove(key);
+    }
+  }
+
+  Future<Map<String, dynamic>> _fetchQuote(
+    int contractId, Options options,
+  ) async {
     late final Response<dynamic> response;
     try {
       response = await api.post(
         ApiEndpoints.quoteCompanyContract(contractId),
-        data: {'payment_method': 'unspecified'},
-        options: await _auth(),
+        data: {'payment_method': 'card'},
+        options: options,
       );
     } on DioException catch (e) {
       throw CompanyPaymentApiException.fromDio(e, operation: 'quote');
@@ -243,27 +279,171 @@ class CompanyCollectionService {
     return quote;
   }
 
-  /// Updated November 18 contract endpoint. This starts Stripe redirect
-  /// checkout but DOES NOT mean the transaction has settled.
+  /// Idempotent Stripe redirect funding. A persistent UUID is stored BEFORE
+  /// the first POST by the caller. A repeated request with the SAME key is
+  /// guaranteed by the December 1 API contract to return the original
+  /// attempt/session even if the original response was lost.
   Future<ContractFundingSnapshot> fundWithRedirect(
     int contractId,
-    String quoteReference,
-  ) async {
-    late final Response<dynamic> response;
+    String quoteReference, {
+    String? idempotencyKey,
+  }) async {
+    if (idempotencyKey != null &&
+        !PendingStripeIdempotencyStore.isValid(idempotencyKey)) {
+      throw ArgumentError.value(idempotencyKey, 'idempotencyKey');
+    }
+    final options = await _auth();
+    final auth = options.headers?['Authorization']?.toString() ?? '';
+    final key = '$auth:contract:$contractId';
+    final running = _inFlightFunds[key];
+    if (running != null) return running;
+    final task = _sendFundWithRedirect(contractId, quoteReference, options,
+        idempotencyKey: idempotencyKey);
+    _inFlightFunds[key] = task;
+    try { return await task; }
+    finally { if (identical(_inFlightFunds[key], task)) _inFlightFunds.remove(key); }
+  }
+
+  Future<ContractFundingSnapshot> _sendFundWithRedirect(
+    int contractId, String quoteReference, Options options, {
+    String? idempotencyKey,
+  }) async {
     try {
-      response = await api.post(
+      final response = await api.post(
         ApiEndpoints.fundCompanyContract(contractId),
         data: {
           'quote_reference': quoteReference,
           'method': 'redirect',
+          if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
         },
-        options: await _auth(),
+        options: options,
       );
+      return ContractFundingSnapshot.fromResponse(_body(response.data));
     } on DioException catch (e) {
       throw CompanyPaymentApiException.fromDio(e, operation: 'fund');
     }
+  }
+
+  /// Replay of an already-started attempt: the server specifically documents
+  /// that quote_reference and method are NOT needed for a matching UUID.
+  /// Use only a key persisted before the original request, never a fresh key.
+  Future<ContractFundingSnapshot> replayFunding(
+      int contractId, String idempotencyKey) async {
+    if (!PendingStripeIdempotencyStore.isValid(idempotencyKey)) {
+      throw ArgumentError.value(idempotencyKey, 'idempotencyKey');
+    }
+    final options = await _auth();
+    try {
+      final response = await api.post(
+        ApiEndpoints.fundCompanyContract(contractId),
+        data: {'idempotency_key': idempotencyKey}, options: options);
+      return ContractFundingSnapshot.fromResponse(_body(response.data));
+    } on DioException catch (e) {
+      throw CompanyPaymentApiException.fromDio(e, operation: 'fundReplay');
+    }
+  }
+
+  /// December 1 API: GET /collect lists the last ten attempts, newest first.
+  /// Filtering by idempotency_key finds the original even with no attempt_id.
+  /// NEVER infer a failed attempt from an HTTP error.
+  Future<List<ContractFundingSnapshot>> collectionAttempts(
+      int contractId, {String? idempotencyKey}) async {
+    if (idempotencyKey != null &&
+        !PendingStripeIdempotencyStore.isValid(idempotencyKey)) {
+      throw ArgumentError.value(idempotencyKey, 'idempotencyKey');
+    }
+    late final Response<dynamic> response;
+    try {
+      response = await api.getOnce(
+        ApiEndpoints.collectionAttempts(contractId),
+        options: await _auth(),
+        queryParameters: {
+          if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
+        },
+      );
+    } on DioException catch (e) {
+      throw CompanyPaymentApiException.fromDio(e, operation: 'collect');
+    }
     final body = _body(response.data);
-    return ContractFundingSnapshot.fromResponse(body);
+    final raw = body['data'];
+    if (raw is! Map || raw['attempts'] is! List) {
+      throw const FormatException('Collection attempt list is unavailable.');
+    }
+    return (raw['attempts'] as List).whereType<Map>().map((item) {
+      return ContractFundingSnapshot.fromResponse({
+        'data': { 'status': 'accepted', 'payment': item },
+      });
+    }).toList();
+  }
+
+  Future<ContractFundingSnapshot?> keyedAttempt(
+      int contractId, String key) async {
+    final attempts = await collectionAttempts(contractId, idempotencyKey: key);
+    return attempts.isEmpty ? null : attempts.first;
+  }
+
+  /// Current actionable attempt across all devices. Latest first, but never
+  /// pick a final failed/cancelled attempt over an active or paid attempt.
+  Future<ContractFundingSnapshot?> latestActionableAttempt(int contractId) async {
+    final attempts = await collectionAttempts(contractId);
+    for (final attempt in attempts) {
+      if (attempt.isFunded || isProviderPaymentConfirmedStatus(attempt.paymentStatus) ||
+          !attempt.finalState && !attempt.retryAllowed &&
+              attempt.paymentStatus != 'failed' &&
+              attempt.paymentStatus != 'cancelled') {
+        return attempt;
+      }
+    }
+    return attempts.isEmpty ? null : attempts.first;
+  }
+
+  /// Single user-triggered funding attempt, safe across process restarts and
+  /// lost HTTP responses. Keys survive 503. /fund is replayed only with the
+  /// SAME persisted key; this API explicitly guarantees idempotency.
+  Future<ContractFundingSnapshot> beginOrResumeFunding(
+      int contractId, String quoteReference) async {
+    var key = await PendingStripeIdempotencyStore.read(contractId);
+    if (key != null) {
+      try {
+        final existing = await keyedAttempt(contractId, key);
+        if (existing != null) {
+          if (!existing.finalState || !existing.retryAllowed) return existing;
+          // A failed/cancelled attempt is terminal; the user needs a fresh
+          // quote. Do not replay it with the old key or silently charge again.
+          throw const FundingAttemptClosedException();
+        }
+      } on FundingAttemptClosedException { rethrow; }
+      on CompanyPaymentApiException {
+        // Do not create network bursts on 429/503. The same durable key
+        // survives, and the screen offers explicit same-key recovery.
+        rethrow;
+      }
+    } else {
+      // A pending payment might have been started on web/another device or an
+      // older build without idempotency. Check once before creating a new key.
+      final existing = await latestActionableAttempt(contractId);
+      if (existing != null &&
+          (existing.isFunded || isProviderPaymentConfirmedStatus(existing.paymentStatus) ||
+           !existing.finalState && !existing.retryAllowed &&
+              existing.paymentStatus != 'failed' &&
+              existing.paymentStatus != 'cancelled')) return existing;
+      key = await PendingStripeIdempotencyStore.getOrCreate(contractId);
+    }
+    try {
+      return await fundWithRedirect(contractId, quoteReference,
+          idempotencyKey: key);
+    } on CompanyPaymentApiException catch (error) {
+      if (error.statusCode == 422) rethrow;
+      // This is a genuine 503/timeout risk. The server can return the
+      // registered attempt and exact Checkout URL by key without another POST.
+      try {
+        final recovered = await keyedAttempt(contractId, key);
+        if (recovered != null) return recovered;
+      } catch (_) {
+        // The durable key remains intact so the user can safely resume.
+      }
+      rethrow;
+    }
   }
 
   Future<ContractFundingSnapshot> contractSnapshot(int contractId) async {
@@ -299,7 +479,6 @@ class CompanyCollectionService {
       ApiEndpoints.collectionStatus(contractId, paymentId),
       options: await _auth(),
     );
-    print('STRIPE ATTEMPT RESPONSE: ${response.data}');
     return _body(response.data);
   }
   /// The payment attempt ID used by /fund is not guaranteed to be the ID

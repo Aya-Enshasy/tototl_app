@@ -12,6 +12,11 @@ class _SubscriptionRoutes {
   static const String payments = '/subscription-payments';
 
   static String cancel(int id) => '/subscriptions/$id/cancel';
+  static String pause(int id) => '/subscriptions/$id/pause';
+  static String resume(int id) => '/subscriptions/$id/resume';
+  static String renew(int id) => '/subscriptions/$id/renew';
+  static const String portal = '/subscriptions/portal';
+  static String invoice(int id) => '/subscription-payments/$id/invoice';
   static String changePlan(int id) => '/subscriptions/$id/change-plan';
 }
 
@@ -67,6 +72,85 @@ class SubscriptionService {
       _SubscriptionRoutes.cancel(subscriptionId),
       fallback: 'Unable to cancel subscription.',
     );
+  }
+
+  Future<UserSubscriptionModel> pause(int subscriptionId) => _subscriptionAction(
+    _SubscriptionRoutes.pause(subscriptionId), fallback: 'Unable to pause subscription.');
+
+  Future<UserSubscriptionModel> resume(int subscriptionId) => _subscriptionAction(
+    _SubscriptionRoutes.resume(subscriptionId), fallback: 'Unable to resume subscription.');
+
+  /// Renewal may create a NEW provider checkout attempt, not an active plan.
+  /// Caller must create an idempotency marker before this POST, never replay
+  /// a financial operation just because the HTTP response timed out.
+  Future<SubscriptionCheckoutStart> beginRenewal(int subscriptionId) async {
+    final token = await _getToken();
+    try {
+      final response = await apiClient.post(_SubscriptionRoutes.renew(subscriptionId),
+        options: _jsonAuthOptions(token));
+      final body = _parseBody(response.data);
+      _ensureSuccess(body, fallback: 'Unable to start renewal.');
+      return SubscriptionCheckoutStart.fromApiBody(body);
+    } on DioException catch (e) {
+      throw SubscriptionException(_dioErrorMessage(e,
+        fallback: 'Renewal may be pending. Check server status before retrying.'));
+    }
+  }
+
+  /// The portal is an explicit user action; a browser return does not confirm
+  /// any payment or change the user's locally cached subscription status.
+  Future<Uri> openBillingPortal() async {
+    final token = await _getToken();
+    try {
+      final response = await apiClient.post(_SubscriptionRoutes.portal,
+        options: _jsonAuthOptions(token));
+      final body = _parseBody(response.data);
+      _ensureSuccess(body, fallback: 'Unable to open billing portal.');
+      final raw = body['data'];
+      if (raw is! Map) throw const SubscriptionException('Billing portal link is missing.');
+      final action = raw['client_action'];
+      final tokenValue = action is Map ? action['token'] : null;
+      final link = tokenValue is String ? Uri.tryParse(tokenValue) : null;
+      if (!SubscriptionCheckoutStart.isTrustedProviderUri(link)) {
+        throw const SubscriptionException('Invalid secure billing portal link.');
+      }
+      return link!;
+    } on DioException catch (e) {
+      throw SubscriptionException(_dioErrorMessage(e,
+        fallback: 'Billing portal was not available.'));
+    }
+  }
+
+  Future<SubscriptionInvoice> getInvoice(int paymentId) async {
+    final body = await _get(_SubscriptionRoutes.invoice(paymentId),
+      'Unable to load invoice.');
+    final raw = body['data'];
+    if (raw is! Map) throw const SubscriptionException('Invoice details are missing.');
+    return SubscriptionInvoice.fromJson(Map<String, dynamic>.from(raw));
+  }
+
+  /// Paid plans must produce a provider redirect or an already-confirmed
+  /// subscription. Never turn a checkout creation into an active plan locally.
+  /// This POST is one-shot; callers must persist an attempt marker first.
+  Future<SubscriptionCheckoutStart> beginPaidCheckout({
+    required int planId,
+    int? currentSubscriptionId,
+  }) async {
+    final token = await _getToken();
+    final path = currentSubscriptionId == null
+        ? _SubscriptionRoutes.subscriptions
+        : _SubscriptionRoutes.changePlan(currentSubscriptionId);
+    try {
+      final response = await apiClient.post(path,
+        data: {'subscription_plan_id': planId},
+        options: _jsonAuthOptions(token));
+      final body = _parseBody(response.data);
+      _ensureSuccess(body, fallback: 'Unable to start secure checkout.');
+      return SubscriptionCheckoutStart.fromApiBody(body);
+    } on DioException catch (error) {
+      throw SubscriptionException(_dioErrorMessage(error,
+        fallback: 'Checkout request could not be confirmed. Verify before retrying.'));
+    }
   }
 
   Future<List<UserSubscriptionModel>> getHistory() async {
@@ -190,9 +274,74 @@ class SubscriptionService {
   }
 }
 
+class SubscriptionInvoice {
+  const SubscriptionInvoice({required this.reference, required this.amount,
+    required this.currency, this.url, this.downloadUrl});
+  final String reference;
+  final String amount;
+  final String currency;
+  final Uri? url;
+  final Uri? downloadUrl;
+
+  static Uri? _httpsUri(Object? raw) {
+    final parsed = raw is String ? Uri.tryParse(raw.trim()) : null;
+    if (parsed == null || parsed.scheme != 'https' || parsed.host.isEmpty ||
+        parsed.userInfo.isNotEmpty) return null;
+    return parsed;
+  }
+
+  factory SubscriptionInvoice.fromJson(Map<String, dynamic> json) => SubscriptionInvoice(
+    reference: json['invoice_reference']?.toString() ?? '',
+    amount: json['amount']?.toString() ?? '',
+    currency: json['currency']?.toString() ?? '',
+    url: _httpsUri(json['url']),
+    downloadUrl: _httpsUri(json['download_url']),
+  );
+}
+
 class SubscriptionException implements Exception {
   final String message;
   const SubscriptionException(this.message);
   @override
   String toString() => message;
+}
+
+/// A provider redirect is only permission to open the payment page. It never
+/// proves that a subscription exists or that the first invoice was paid.
+class SubscriptionCheckoutStart {
+  const SubscriptionCheckoutStart({this.uri, this.subscription});
+  final Uri? uri;
+  final UserSubscriptionModel? subscription;
+
+  static bool isTrustedProviderUri(Uri? uri) =>
+      uri != null && uri.scheme == 'https' && uri.userInfo.isEmpty &&
+      (uri.host.toLowerCase() == 'checkout.stripe.com' ||
+       uri.host.toLowerCase() == 'billing.stripe.com');
+
+  factory SubscriptionCheckoutStart.fromApiBody(Map<String, dynamic> body) {
+    final raw = body['data'];
+    if (raw is! Map) {
+      throw const SubscriptionException('The server did not provide checkout details.');
+    }
+    final data = Map<String, dynamic>.from(raw);
+    final sub = data['subscription'];
+    if (sub is Map) {
+      return SubscriptionCheckoutStart(subscription: UserSubscriptionModel.fromJson(
+        Map<String, dynamic>.from(sub)));
+    }
+    // Free plans or an immediately completed change may return a model.
+    if (data['id'] != null && data['status'] != null) {
+      return SubscriptionCheckoutStart(subscription: UserSubscriptionModel.fromJson(data));
+    }
+    final action = data['client_action'];
+    if (action is! Map || action['type']?.toString() != 'redirect') {
+      throw const SubscriptionException('The server has no verified payment link.');
+    }
+    final token = action['token'];
+    final uri = token is String ? Uri.tryParse(token) : null;
+    if (!isTrustedProviderUri(uri)) {
+      throw const SubscriptionException('The provider returned an invalid secure link.');
+    }
+    return SubscriptionCheckoutStart(uri: uri);
+  }
 }
