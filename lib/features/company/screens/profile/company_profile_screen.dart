@@ -690,7 +690,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
             ),
           ),
           content: Text(
-            'Remove "${document.displayName}" from the company profile?',
+            AppLanguage.text('Remove "${document.displayName}" from the company profile?'),
             style: const TextStyle(
               color: AppColors.grey,
               fontSize: 12.5,

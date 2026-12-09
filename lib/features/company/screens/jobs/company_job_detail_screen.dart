@@ -562,7 +562,7 @@ class _CompanyJobDetailScreenState extends State<CompanyJobDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Cancel "${job.title}" permanently? This keeps the job in history as Cancelled.',
+                AppLanguage.text('Cancel "${job.title}" permanently? This keeps the job in history as Cancelled.'),
                 style: const TextStyle(
                   fontSize: 12.5,
                   height: 1.45,
@@ -1627,7 +1627,7 @@ class _CompanyJobDetailScreenState extends State<CompanyJobDetailScreen> {
         border: Border.all(color: _ReferenceJobPalette.border),
       ),
       child: Text(
-        'This job is ${_pretty(job.status)}.',
+        AppLanguage.text('This job is ${_pretty(job.status)}.'),
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: _ReferenceJobPalette.muted,

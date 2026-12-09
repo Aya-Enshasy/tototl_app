@@ -77,7 +77,7 @@ class _CompanyFundingCheckoutScreenState
   String _tr(String en, String ar, String de) =>
       switch (AppLanguage.locale.value.languageCode) {
         'ar' => ar,
-        'de' => de,
+        'es' => AppLanguage.text(en),
         _ => en,
       };
 

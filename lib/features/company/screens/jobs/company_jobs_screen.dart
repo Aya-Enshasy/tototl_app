@@ -18,6 +18,7 @@ import '../../services/company_job_service.dart';
 import '../../utils/Category Assets Helper.dart';
 import 'company_job_detail_screen.dart';
 import 'post_job_screen.dart';
+import 'company_pilot_directory_screen.dart';
 
 class CompanyJobsScreen extends StatefulWidget {
   const CompanyJobsScreen({super.key});
@@ -293,15 +294,17 @@ class _CompanyJobsScreenState extends State<CompanyJobsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const LocalizedText(
-                'My Jobs',
-                style: TextStyle(
-                  color: _JobsPalette.navy,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.25,
+              Row(children: [
+                const Expanded(child: LocalizedText('My Jobs',
+                  style: TextStyle(color: _JobsPalette.navy, fontSize: 16,
+                    fontWeight: FontWeight.w900, letterSpacing: -.25))),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const CompanyPilotDirectoryScreen())),
+                  icon: const Icon(Icons.people_outline, size: 18),
+                  label: Text(AppLanguage.text('Find pilots')),
                 ),
-              ),
+              ]),
               const SizedBox(height: 3),
               Text(
                 '${_jobs.length} postings · $_publishedCount published',

@@ -465,6 +465,8 @@ class PilotJobCompanySummary {
   final String website;
   final String profilePhoto;
   final bool verified;
+  final String ratingAverage;
+  final int ratingCount;
 
   final List<PilotCompanyWorkRegion>
   workRegions;
@@ -482,6 +484,8 @@ class PilotJobCompanySummary {
     this.website = '',
     this.profilePhoto = '',
     this.verified = false,
+    this.ratingAverage = '',
+    this.ratingCount = 0,
     this.workRegions = const [],
   });
 
@@ -554,6 +558,10 @@ class PilotJobCompanySummary {
       _asBool(
         json['verified'],
       ),
+      ratingAverage: json['rating'] is Map
+          ? _asString((json['rating'] as Map)['average']) : '',
+      ratingCount: json['rating'] is Map
+          ? (_asInt((json['rating'] as Map)['count']) ?? 0) : 0,
 
       workRegions:
       _asCompanyWorkRegions(
@@ -771,6 +779,7 @@ class PilotJobsPage {
   final int perPage;
   final int total;
   final int lastPage;
+  final int hiddenByPlan;
 
   const PilotJobsPage({
     this.jobs = const [],
@@ -778,6 +787,7 @@ class PilotJobsPage {
     this.perPage = 15,
     this.total = 0,
     this.lastPage = 1,
+    this.hiddenByPlan = 0,
   });
 
   bool get hasNextPage =>

@@ -3188,7 +3188,7 @@ class _SummaryStrip extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              '$total total application${total == 1 ? '' : 's'}',
+              AppLanguage.text('$total total application${total == 1 ? '' : 's'}'),
               style: const TextStyle(
                 color: AppColors.navy,
                 fontSize: 11.8,

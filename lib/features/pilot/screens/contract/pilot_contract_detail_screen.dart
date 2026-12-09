@@ -18,6 +18,7 @@ import '../../models/pilot_contract_location_model.dart';
 import '../../services/pilot_contract_service.dart';
 import '../../services/pilot_submission_state.dart';
 import 'pilot_submit_work_screen.dart';
+import 'pilot_completed_company_profile_screen.dart';
 import '../../../shared/screens/profile/legal_identity_screen.dart';
 
 class PilotContractDetailScreen extends StatefulWidget {
@@ -993,12 +994,12 @@ class _PilotContractDetailScreenState
           builder: (ctx) => AlertDialog(
             title: Text(switch (AppLanguage.locale.value.languageCode) {
               'ar' => 'الهوية القانونية غير معتمدة',
-              'de' => 'Rechtliche Identität nicht verifiziert',
+              'es' => 'Se requiere verificar la identidad legal',
               _ => 'Legal identity verification required',
             }),
             content: Text(switch (AppLanguage.locale.value.languageCode) {
               'ar' => 'لا يمكن قبول العقد قبل اعتماد الهوية القانونية من الأدمن. افتحي نموذج الهوية وأرسلي المستندات المطلوبة.',
-              'de' => 'Reichen Sie Ihre rechtliche Identität ein und warten Sie auf die Freigabe.',
+              'es' => 'Envía los documentos de identidad legal y espera la aprobación.',
               _ => 'Your legal identity must be approved by Admin before accepting this contract. Open the identity form to submit the required documents.',
             }),
             actions: [
@@ -1007,7 +1008,7 @@ class _PilotContractDetailScreenState
               FilledButton(onPressed: () => Navigator.pop(ctx, true),
                 child: Text(switch (AppLanguage.locale.value.languageCode) {
                   'ar' => 'التحقق من الهوية',
-                  'de' => 'Identität prüfen',
+                  'es' => 'Verificar identidad',
                   _ => 'Verify identity',
                 })),
             ],
@@ -1455,7 +1456,7 @@ class _PilotContractDetailScreenState
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'CONTRACT #${contract.id}',
+                          AppLanguage.text('Contract #${contract.id}'),
                           style: TextStyle(
                             color: Colors.white.withOpacity(.82),
                             fontSize: 8.4,
@@ -2132,6 +2133,18 @@ class _PilotContractDetailScreenState
             '#${contract.companyProfileId}',
             Icons.business_outlined,
           ),
+          if (contract.isCompleted && contract.companyProfileId > 0)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.business_center_outlined),
+              title: Text(AppLanguage.text('View company profile')),
+              subtitle: Text(AppLanguage.text('Available after a completed contract')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PilotCompletedCompanyProfileScreen(
+                  companyId: contract.companyProfileId),
+              )),
+            ),
         ],
       ),
     );

@@ -155,6 +155,7 @@ class _PilotEditProfileScreenState
   bool _loading = true;
 
   bool _saving = false;
+  bool _directoryVisible = true;
 
   DateTime? _dateOfBirth;
 
@@ -277,6 +278,7 @@ class _PilotEditProfileScreenState
 
     _profile =
         data.profile;
+    _directoryVisible = _profile.directoryVisible;
 
     // ------------------------------------------------------------------------
     // PERSONAL
@@ -477,6 +479,7 @@ class _PilotEditProfileScreenState
 
     final request =
     PilotProfileUpdateRequest(
+      directoryVisible: _directoryVisible,
       bio:
       _bioController.text,
 
@@ -2720,6 +2723,23 @@ class _PilotEditProfileScreenState
             const SizedBox(
               height: 14,
             ),
+
+            // ================================================================
+            // PILOT DIRECTORY PRIVACY — persisted with profile PATCH
+            // ================================================================
+            _SectionCard(
+              icon: Icons.visibility_outlined,
+              title: AppLanguage.text('Directory visibility'),
+              subtitle: AppLanguage.text('Control whether companies can find your public pilot profile.'),
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(AppLanguage.text('Show in pilot directory')),
+                subtitle: Text(AppLanguage.text('Only your public professional information is visible.')),
+                value: _directoryVisible,
+                onChanged: (value) => setState(() => _directoryVisible = value),
+              ),
+            ),
+            const SizedBox(height: 14),
 
             // ================================================================
             // WORK REGIONS

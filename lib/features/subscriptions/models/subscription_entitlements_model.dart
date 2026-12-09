@@ -1,10 +1,12 @@
 class SubscriptionEntitlementsModel {
   final SubscriptionLimitsModel limits;
   final List<dynamic> features;
+  final Map<String, Map<String, dynamic>> usage;
 
   const SubscriptionEntitlementsModel({
     this.limits = const SubscriptionLimitsModel(),
     this.features = const [],
+    this.usage = const {},
   });
 
   factory SubscriptionEntitlementsModel.fromJson(
@@ -12,6 +14,7 @@ class SubscriptionEntitlementsModel {
       ) {
     final rawLimits = json['limits'];
     final rawFeatures = json['features'];
+    final rawUsage = json['usage'];
 
     return SubscriptionEntitlementsModel(
       limits: rawLimits is Map
@@ -22,6 +25,14 @@ class SubscriptionEntitlementsModel {
       features: rawFeatures is List
           ? List<dynamic>.unmodifiable(rawFeatures)
           : const [],
+      usage: rawUsage is Map
+          ? Map<String, Map<String, dynamic>>.unmodifiable({
+              for (final entry in rawUsage.entries)
+                entry.key.toString(): entry.value is Map
+                  ? Map<String, dynamic>.from(entry.value as Map)
+                  : <String, dynamic>{},
+            })
+          : const {},
     );
   }
 

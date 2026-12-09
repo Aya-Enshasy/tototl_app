@@ -812,8 +812,8 @@ class _CompanyPhase4OperationsCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Funding queue ${dashboard.contractsAwaitingFundingCount}'
-            '  ·  Compliance records ${dashboard.complianceRecordsCount}',
+            AppLanguage.text('Funding queue ${dashboard.contractsAwaitingFundingCount}'
+            '  ·  Compliance records ${dashboard.complianceRecordsCount}'),
             style: const TextStyle(
               color: _HomePalette.muted,
               fontSize: 8.5,

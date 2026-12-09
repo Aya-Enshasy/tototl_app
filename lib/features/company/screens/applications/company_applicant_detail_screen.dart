@@ -1562,7 +1562,7 @@ class _CompanyApplicantDetailScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Application #${_application.id}',
+                      AppLanguage.text('Application #${_application.id}'),
                       style: const TextStyle(
                         color: Color(0xFF0A2D46),
                         fontSize: 12.2,
@@ -2520,7 +2520,7 @@ class _CompanyApplicantDetailScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Contract #${contract.id}',
+                  AppLanguage.text('Contract #${contract.id}'),
                   style: const TextStyle(
                     color: Color(0xFF0A2D46),
                     fontSize: 11.8,
@@ -2970,7 +2970,7 @@ class _CompanyApplicantDetailScreenState
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                    'Application for Job #${_application.jobPostingId}',
+                    AppLanguage.text('Application for Job #${_application.jobPostingId}'),
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 11.2,
@@ -3049,7 +3049,7 @@ class _CompanyApplicantDetailScreenState
         title: AppLanguage.text('Pilot Profile'),
         icon: Icons.person_outline_rounded,
         child: Text(
-          'Pilot #${_application.pilotProfileId}',
+          AppLanguage.text('Pilot #${_application.pilotProfileId}'),
           style: const TextStyle(
             color: AppColors.navy,
             fontSize: 12.3,
@@ -3668,7 +3668,7 @@ class _CompanyApplicantDetailScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Contract #${contract.id}',
+                        AppLanguage.text('Contract #${contract.id}'),
                         style: const TextStyle(
                           color: AppColors.navy,
                           fontSize: 12.8,

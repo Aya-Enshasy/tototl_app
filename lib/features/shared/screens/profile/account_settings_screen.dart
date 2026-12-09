@@ -320,10 +320,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                             if (!widget.isCompany) ...[
                               _SettingsRow(
                                 icon: Icons.account_balance_wallet_outlined,
-                                title: AppLanguage.locale.value.languageCode == 'ar' ? 'محفظتي' : 'My Wallet',
-                                subtitle: AppLanguage.locale.value.languageCode == 'ar'
-                                    ? 'الرصيد المتاح وطلبات السحب'
-                                    : 'Available balance and withdrawals',
+                                title: AppLanguage.bilingual('My Wallet', 'محفظتي'),
+                                subtitle: AppLanguage.bilingual('Available balance and withdrawals', 'الرصيد المتاح وطلبات السحب'),
                                 onTap: () => _go(const PilotWalletScreen()),
                               ),
                               const _SoftDivider(),
@@ -387,10 +385,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         children: [
                           _SettingsRow(
                             icon: Icons.verified_user_rounded,
-                            title: AppLanguage.locale.value.languageCode == 'ar' ? 'الهوية القانونية' : 'Legal Identity',
-                            subtitle: AppLanguage.locale.value.languageCode == 'ar'
-                                ? 'التوثيق المطلوب لتوقيع العقود'
-                                : 'Verification required for contract signing',
+                            title: AppLanguage.bilingual('Legal Identity', 'الهوية القانونية'),
+                            subtitle: AppLanguage.bilingual('Verification required for contract signing', 'التوثيق المطلوب لتوقيع العقود'),
                             onTap: () => _go(const LegalIdentityScreen()),
                           ),
                           const _SoftDivider(),
@@ -399,7 +395,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                             title: AppLanguage.t('language'),
                             subtitle: {
                               'ar': 'العربية',
-                              'de': 'Deutsch',
+                              'es': 'Español (México)',
                             }[locale.languageCode] ?? 'English',
                             onTap: () => _go(const LanguageScreen()),
                           ),
@@ -514,7 +510,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   String _logoutLabel() {
     switch (AppLanguage.locale.value.languageCode) {
       case 'ar': return 'تسجيل الخروج';
-      case 'de': return 'Abmelden';
+      case 'es': return 'Cerrar sesión';
       default: return 'Log out';
     }
   }
@@ -522,7 +518,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   String _logoutTitle() {
     switch (AppLanguage.locale.value.languageCode) {
       case 'ar': return 'تسجيل الخروج؟';
-      case 'de': return 'Abmelden?';
+      case 'es': return 'Cerrar sesión?';
       default: return 'Log out?';
     }
   }
@@ -530,7 +526,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   String _logoutMessage() {
     switch (AppLanguage.locale.value.languageCode) {
       case 'ar': return 'سيتم إنهاء الجلسة الحالية وإعادتك إلى شاشة تسجيل الدخول.';
-      case 'de': return 'Deine aktuelle Sitzung wird beendet und du wirst zur Anmeldung zurückgebracht.';
+      case 'es': return 'Tu sesión actual terminará y volverás al inicio de sesión.';
       default: return 'Your current session will end and you will return to the sign-in screen.';
     }
   }
@@ -538,7 +534,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   String _cancelLabel() {
     switch (AppLanguage.locale.value.languageCode) {
       case 'ar': return 'إلغاء';
-      case 'de': return 'Abbrechen';
+      case 'es': return 'Cancelar';
       default: return 'Cancel';
     }
   }
@@ -546,7 +542,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   String _signingOutLabel() {
     switch (AppLanguage.locale.value.languageCode) {
       case 'ar': return 'جارٍ تسجيل الخروج...';
-      case 'de': return 'Abmeldung...';
+      case 'es': return 'Cerrando sesión...';
       default: return 'Signing out...';
     }
   }
@@ -554,41 +550,41 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
 
 String _companyToolsTitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'إعدادات الشركة',
-  'de' => 'Unternehmenseinstellungen',
+  'es' => 'Configuración de la empresa',
   _ => 'Company Settings',
 };
 String _companyToolsSubtitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'الاشتراك والتنبيهات الخاصة بحساب الشركة.',
-  'de' => 'Abonnement und Benachrichtigungen verwalten.',
+  'es' => 'Administra la suscripción y las notificaciones.',
   _ => 'Manage subscription and company notifications.',
 };
 String _subscriptionTitle(Locale locale) => switch (locale.languageCode) {
-  'ar' => 'الاشتراك', 'de' => 'Abonnement', _ => 'Subscription',
+  'ar' => 'الاشتراك', 'es' => 'Suscripción', _ => 'Subscription',
 };
 String _subscriptionSubtitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'الخطة والفوترة والتجديد',
-  'de' => 'Plan, Abrechnung und Verlängerung',
+  'es' => 'Plan, facturación y renovación',
   _ => 'Plan, billing and renewal',
 };
 String _notificationsTitle(Locale locale) => switch (locale.languageCode) {
-  'ar' => 'الإشعارات', 'de' => 'Benachrichtigungen', _ => 'Notifications',
+  'ar' => 'الإشعارات', 'es' => 'Notificaciones', _ => 'Notifications',
 };
 String _notificationsSubtitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'طلبات التقديم والوظائف والرسائل',
-  'de' => 'Bewerbungen, Aufträge und Nachrichten',
+  'es' => 'Solicitudes, trabajos y mensajes',
   _ => 'Applications, jobs and messages',
 };
 String _preferencesTitle(Locale locale) => switch (locale.languageCode) {
-  'ar' => 'التفضيلات', 'de' => 'Einstellungen', _ => 'Preferences',
+  'ar' => 'التفضيلات', 'es' => 'Preferencias', _ => 'Preferences',
 };
 String _preferencesSubtitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'اللغة والخصوصية.',
-  'de' => 'Sprache und Datenschutz.',
+  'es' => 'Idioma y privacidad.',
   _ => 'Language and privacy controls.',
 };
 String _privacySubtitle(Locale locale) => switch (locale.languageCode) {
   'ar' => 'التحكم بظهور معلومات حسابك',
-  'de' => 'Sichtbarkeit deiner Kontodaten steuern',
+  'es' => 'Controla la visibilidad de tus datos',
   _ => 'Control account information visibility',
 };
 
@@ -1287,83 +1283,83 @@ _LegalContentData _legalContent(Locale locale) {
         'يفضل مراجعة الصياغة القانونية النهائية بواسطة مختص قبل إطلاق التطبيق تجاريًا في كل سوق مستهدف.',
       );
 
-    case 'de':
+    case 'es':
       return const _LegalContentData(
-        heroTitle: 'Nutzungsbedingungen & Datenschutz',
+        heroTitle: 'Términos de uso y privacidad',
         heroSubtitle:
-        'Eine klare Zusammenfassung darüber, wie TOTOTL INTGRX genutzt wird und wie wir mit deinen Daten umgehen.',
-        termsTitle: 'Nutzungsbedingungen',
+        'Resumen de las reglas de TOTOTL INTGRX y del uso y protección de tus datos.',
+        termsTitle: 'Términos de uso',
         termsIntro:
-        'Mit der Erstellung eines Kontos oder der Nutzung der Plattform stimmst du zu, die Dienste rechtmäßig und verantwortungsvoll zu verwenden.',
+        'Al crear una cuenta o usar la plataforma, aceptas utilizar sus servicios de forma legal y responsable.',
         termsItems: [
           _LegalItemData(
-            title: 'Annahme der Bedingungen',
+            title: 'Aceptación de los términos',
             body:
-            'Durch die Nutzung der Plattform stimmst du diesen Bedingungen und den zugehörigen Richtlinien zu.',
+            'Al crear una cuenta o seguir usando la plataforma, aceptas estos términos y las políticas del servicio.',
           ),
           _LegalItemData(
-            title: 'Rolle der Plattform',
+            title: 'Función de la plataforma',
             body:
-            'TOTOTL INTGRX verbindet Drohnenpiloten und Unternehmen. Die Parteien bleiben für die Durchführung von Aufträgen und die Einhaltung geltender Vorschriften verantwortlich.',
+            'TOTOTL INTGRX conecta a pilotos de drones con empresas. Cada parte es responsable de sus misiones y de cumplir las leyes aplicables.',
           ),
           _LegalItemData(
-            title: 'Kontoverantwortung',
+            title: 'Responsabilidad de la cuenta',
             body:
-            'Kontoinformationen müssen korrekt und aktuell sein. Zugangsdaten dürfen nicht missbraucht oder mit unbefugten Personen geteilt werden.',
+            'La información de tu cuenta debe ser correcta y estar actualizada. Protege tus contraseñas y no compartas el acceso con personas no autorizadas.',
           ),
           _LegalItemData(
-            title: 'Aufträge und Zusammenarbeit',
+            title: 'Trabajos y colaboración',
             body:
-            'Leistungsumfang, Anforderungen, Zeitplan, Sicherheitsregeln und erforderliche Zertifikate sollten vor Beginn einer Mission eindeutig vereinbart werden.',
+            'Antes de comenzar una misión, acuerden el alcance, los requisitos, las fechas, las medidas de seguridad y las licencias necesarias.',
           ),
           _LegalItemData(
-            title: 'Zahlungen und Abonnements',
+            title: 'Pagos y suscripciones',
             body:
-            'Zukünftige Gebühren, Abonnements oder Zahlungen richten sich nach den beim Kauf angezeigten Bedingungen und dem anwendbaren Recht.',
+            'Las comisiones, suscripciones y condiciones de pago se rigen por la información mostrada antes de la contratación y por la legislación aplicable.',
           ),
           _LegalItemData(
-            title: 'Sperrung oder Kündigung',
+            title: 'Suspensión o cancelación',
             body:
-            'Konten können bei Missbrauch, Betrug, Rechtsverstößen oder Verstößen gegen Plattformrichtlinien eingeschränkt oder gesperrt werden.',
+            'Las cuentas pueden restringirse o suspenderse por fraude, actividades ilegales, uso indebido o incumplimiento de las políticas.',
           ),
         ],
-        privacyTitle: 'Datenschutzrichtlinie',
+        privacyTitle: 'Aviso de privacidad',
         privacyIntro:
-        'Wir verwenden deine Daten, um die Plattform zu betreiben, die Nutzererfahrung zu verbessern und wesentliche Kontofunktionen bereitzustellen.',
+        'Usamos tus datos para operar la plataforma y ofrecer las funciones esenciales de cuenta, solicitudes y comunicación.',
         privacyItems: [
           _LegalItemData(
-            title: 'Welche Daten wir erfassen',
+            title: 'Datos que recopilamos',
             body:
-            'Dazu können Konto-, Profil- und Kontaktdaten, Regionen, Erfahrung, Lizenzen, Drohnendaten, Aufträge und Bewerbungsdaten gehören.',
+            'Podemos recopilar información de cuenta, perfil y contacto, regiones de trabajo, experiencia, licencias, drones, ofertas y solicitudes.',
           ),
           _LegalItemData(
-            title: 'Wie wir Daten verwenden',
+            title: 'Uso de tus datos',
             body:
-            'Wir nutzen Daten für Kontofunktionen, Matching, relevante Profile, Bewerbungen, Sicherheit und Serviceverbesserungen.',
+            'Usamos la información para administrar cuentas, relacionar empresas con pilotos, mostrar perfiles pertinentes y mantener la seguridad del servicio.',
           ),
           _LegalItemData(
-            title: 'Weitergabe von Daten',
+            title: 'Compartición de datos',
             body:
-            'Daten werden nur soweit erforderlich für die Bereitstellung der Plattform, für Interaktionen zwischen Nutzern oder aufgrund gesetzlicher Pflichten weitergegeben.',
+            'Compartimos datos únicamente cuando son necesarios para prestar el servicio, facilitar la relación entre usuarios o cumplir obligaciones legales.',
           ),
           _LegalItemData(
-            title: 'Datensicherheit',
+            title: 'Seguridad',
             body:
-            'Wir verwenden angemessene Schutzmaßnahmen und beschränken den Zugriff auf sensible Daten. Nutzer müssen ihre Zugangsdaten und Geräte ebenfalls schützen.',
+            'Aplicamos medidas de protección razonables y restringimos el acceso a datos sensibles. También debes proteger tu dispositivo y credenciales.',
           ),
           _LegalItemData(
-            title: 'Speicherdauer',
+            title: 'Conservación de datos',
             body:
-            'Daten werden so lange gespeichert, wie es für den Dienst, gesetzliche Pflichten und den Schutz der Plattform erforderlich ist.',
+            'Conservamos la información durante el tiempo necesario para prestar el servicio, cumplir obligaciones legales y proteger la plataforma.',
           ),
           _LegalItemData(
-            title: 'Deine Möglichkeiten',
+            title: 'Tus opciones',
             body:
-            'Du kannst Kontoinformationen aktualisieren und dich bei Fragen zu Datenschutz, Daten oder deinem Konto an den Plattform-Support wenden.',
+            'Puedes actualizar los datos de tu cuenta y contactar a soporte para resolver dudas sobre privacidad, información y acceso.',
           ),
         ],
         footerNote:
-        'Vor einem kommerziellen Start sollte die endgültige rechtliche Fassung für jeden Zielmarkt von einer qualifizierten Fachperson geprüft werden.',
+        'Este texto es informativo y requiere revisión jurídica antes de lanzar el servicio comercialmente en cada mercado.',
       );
 
     default:
@@ -1454,10 +1450,10 @@ String _settingsIntroSubtitle(
       return isCompany
           ? 'إدارة ملف الشركة والأمان واللغة والسياسات.'
           : 'إدارة ملف الطيار والأمان واللغة والسياسات.';
-    case 'de':
+    case 'es':
       return isCompany
-          ? 'Unternehmensprofil, Sicherheit, Sprache und Richtlinien verwalten.'
-          : 'Pilotprofil, Sicherheit, Sprache und Richtlinien verwalten.';
+          ? 'Administra el perfil de tu empresa, la seguridad, el idioma y las políticas.'
+          : 'Administra tu perfil de piloto, la seguridad, el idioma y las políticas.';
     default:
       return isCompany
           ? 'Manage your company profile, security, language and policies.'
@@ -1469,7 +1465,7 @@ String _pilotRoleLabel(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'طيار';
-    case 'de':
+    case 'es':
       return 'Pilot';
     default:
       return 'Pilot';
@@ -1480,8 +1476,8 @@ String _companyRoleLabel(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'شركة';
-    case 'de':
-      return 'Unternehmen';
+    case 'es':
+      return 'Empresa';
     default:
       return 'Company';
   }
@@ -1491,8 +1487,8 @@ String _profileSectionSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'حافظ على معلومات حسابك المهنية محدثة.';
-    case 'de':
-      return 'Halte deine professionellen Kontodaten aktuell.';
+    case 'es':
+      return 'Mantén actualizada la información profesional de tu cuenta.';
     default:
       return 'Keep your professional account information up to date.';
   }
@@ -1502,8 +1498,8 @@ String _accountSecurityTitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'الحساب والأمان';
-    case 'de':
-      return 'Konto & Sicherheit';
+    case 'es':
+      return 'Cuenta y seguridad';
     default:
       return 'Account & Security';
   }
@@ -1513,8 +1509,8 @@ String _accountSecuritySubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'إدارة كلمة المرور ولغة التطبيق.';
-    case 'de':
-      return 'Passwort und App-Sprache verwalten.';
+    case 'es':
+      return 'Administra tu contraseña y el idioma de la aplicación.';
     default:
       return 'Manage your password and app language.';
   }
@@ -1524,8 +1520,8 @@ String _passwordSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'حدّث كلمة المرور للحفاظ على أمان الحساب.';
-    case 'de':
-      return 'Aktualisiere dein Passwort, um dein Konto zu schützen.';
+    case 'es':
+      return 'Actualiza tu contraseña para proteger tu cuenta.';
     default:
       return 'Update your password to keep your account secure.';
   }
@@ -1535,8 +1531,8 @@ String _legalSectionTitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'الشروط والخصوصية';
-    case 'de':
-      return 'Rechtliches & Datenschutz';
+    case 'es':
+      return 'Términos y privacidad';
     default:
       return 'Terms & Privacy';
   }
@@ -1546,8 +1542,8 @@ String _legalSectionSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'اطلع على قواعد استخدام المنصة وكيف نتعامل مع بياناتك.';
-    case 'de':
-      return 'Erfahre, wie die Plattform genutzt wird und wie Daten behandelt werden.';
+    case 'es':
+      return 'Consulta las reglas de uso y cómo se tratan tus datos.';
     default:
       return 'Review platform rules and how your information is handled.';
   }
@@ -1557,8 +1553,8 @@ String _termsPrivacyTitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'شروط الاستخدام والخصوصية';
-    case 'de':
-      return 'Nutzungsbedingungen & Datenschutz';
+    case 'es':
+      return 'Términos de uso y privacidad';
     default:
       return 'Terms of Use & Privacy';
   }
@@ -1568,8 +1564,8 @@ String _termsPrivacySubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'شروط الاستخدام وسياسة الخصوصية في صفحة واحدة واضحة.';
-    case 'de':
-      return 'Nutzungsbedingungen und Datenschutzrichtlinie übersichtlich an einem Ort.';
+    case 'es':
+      return 'Términos de uso y aviso de privacidad en un solo lugar.';
     default:
       return 'Terms of use and privacy policy in one clear place.';
   }
@@ -1579,8 +1575,8 @@ String _aboutSectionSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'معلومات التطبيق والإصدار الحالي.';
-    case 'de':
-      return 'Informationen zur App und zur aktuellen Version.';
+    case 'es':
+      return 'Información sobre la aplicación y su versión actual.';
     default:
       return 'App information and current version details.';
   }
@@ -1590,8 +1586,8 @@ String _sessionLabel(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'الجلسة';
-    case 'de':
-      return 'Sitzung';
+    case 'es':
+      return 'Sesión';
     default:
       return 'Session';
   }
@@ -1601,8 +1597,8 @@ String _sessionSectionSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'إدارة جلسة تسجيل الدخول الحالية.';
-    case 'de':
-      return 'Aktuelle Anmeldesitzung verwalten.';
+    case 'es':
+      return 'Administra la sesión actual.';
     default:
       return 'Manage your current signed-in session.';
   }
@@ -1612,8 +1608,8 @@ String _logoutSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'إنهاء الجلسة الحالية بأمان';
-    case 'de':
-      return 'Aktuelle Sitzung sicher beenden';
+    case 'es':
+      return 'Cerrar la sesión actual de forma segura';
     default:
       return 'Securely end your current session';
   }
@@ -1623,8 +1619,8 @@ String _pilotProfileSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'تعديل بيانات وخبرة الطيار';
-    case 'de':
-      return 'Pilotprofil und Erfahrung bearbeiten';
+    case 'es':
+      return 'Editar perfil y experiencia del piloto';
     default:
       return 'Edit pilot details and experience';
   }
@@ -1634,8 +1630,8 @@ String _companyProfileSubtitle(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return 'تعديل بيانات ومناطق عمل الشركة';
-    case 'de':
-      return 'Unternehmensdaten und Regionen bearbeiten';
+    case 'es':
+      return 'Editar información y regiones de la empresa';
     default:
       return 'Edit company details and operating regions';
   }

@@ -92,6 +92,8 @@ class PilotProfileModel {
   final String currentState;
   final String currentCity;
   final List<PilotWorkRegionModel> workRegions;
+  /// Opt-in visibility is controlled by the pilot, defaults to visible.
+  final bool directoryVisible;
 
   /// Phase 4
   ///
@@ -115,6 +117,7 @@ class PilotProfileModel {
     this.currentState = '',
     this.currentCity = '',
     this.workRegions = const [],
+    this.directoryVisible = true,
     this.rating,
   });
 
@@ -214,6 +217,9 @@ class PilotProfileModel {
         json['current_city'],
       ),
       workRegions: workRegions,
+      directoryVisible: json['directory_visible'] != false &&
+          json['directory_visible']?.toString().toLowerCase() != 'false' &&
+          json['directory_visible']?.toString() != '0',
 
       // Phase 4:
       // {
@@ -231,6 +237,7 @@ class PilotProfileModel {
       'id': id,
       'user_id': userId,
       'bio': bio,
+      'directory_visible': directoryVisible,
       'experience_years':
       experienceYears,
       'nationality': nationality,

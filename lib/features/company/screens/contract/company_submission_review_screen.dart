@@ -441,7 +441,7 @@ class _CompanySubmissionReviewScreenState
           ),
           const SizedBox(height: 5),
           Text(
-            'Submitted ${submission.submittedLabel}',
+            AppLanguage.text('Submitted ${submission.submittedLabel}'),
             style: const TextStyle(color: Colors.white70, fontSize: 10.5),
           ),
         ],

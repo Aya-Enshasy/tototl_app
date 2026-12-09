@@ -100,9 +100,8 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
     }
     if (!mounted) return;
     if (!opened) {
-      setState(() => _error = AppLanguage.locale.value.languageCode == 'ar'
-          ? 'تعذّر فتح صفحة الدفع. جرّبي فتحها من جديد بدون إنشاء طلب جديد.'
-          : 'Could not open the browser. You can reopen the same Checkout session.');
+      setState(() => _error = AppLanguage.bilingual('Could not open the browser. You can reopen the same Checkout session.',
+            'تعذّر فتح صفحة الدفع. جرّبي فتحها من جديد بدون إنشاء طلب جديد.'));
     }
   }
 
@@ -118,9 +117,8 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
         if (mounted) Navigator.of(context).pop(true);
         return;
       }
-      setState(() => _error = AppLanguage.locale.value.languageCode == 'ar'
-          ? 'الدفع أو التفعيل لسه غير مؤكّد عند السيرفر. افحصي لاحقًا، ولا تعيدي إنشاء الدفع.'
-          : 'Activation is not confirmed by the server yet. Check again without starting a new payment.');
+      setState(() => _error = AppLanguage.bilingual('Activation is not confirmed by the server yet. Check again without starting a new payment.',
+            'الدفع أو التفعيل لسه غير مؤكّد عند السيرفر. افحصي لاحقًا، ولا تعيدي إنشاء الدفع.'));
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -130,10 +128,9 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
 
   @override
   Widget build(BuildContext context) {
-    final ar = AppLanguage.locale.value.languageCode == 'ar';
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: Text(ar ? 'الدفع الآمن للاشتراك' : 'Secure subscription checkout')),
+      appBar: AppBar(title: Text(AppLanguage.bilingual('Secure subscription checkout', 'الدفع الآمن للاشتراك'))),
       body: ListView(padding: const EdgeInsets.all(22), children: [
         Container(
           padding: const EdgeInsets.all(23),
@@ -148,9 +145,8 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
             Text(widget.plan.priceLabel, textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(height: 15),
-            Text(ar
-                ? 'بيتم تأكيد الاشتراك من السيرفر بعد الدفع عند المزوّد، مش من مجرد الرجوع للتطبيق.'
-                : 'The subscription activates only after the payment provider confirms it to the server.',
+            Text(AppLanguage.bilingual('The subscription activates only after the payment provider confirms it to the server.',
+                'بيتم تأكيد الاشتراك من السيرفر بعد الدفع عند المزوّد، مش من مجرد الرجوع للتطبيق.'),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
             const SizedBox(height: 19),
             if (_working) const LinearProgressIndicator(),
@@ -160,16 +156,16 @@ class _SubscriptionCheckoutScreenState extends State<SubscriptionCheckoutScreen>
             if (!_pending)
               FilledButton.icon(onPressed: _working ? null : _start,
                 icon: const Icon(Icons.lock_outline),
-                label: Text(ar ? 'المتابعة للدفع الآمن' : 'Continue to secure payment'))
+                label: Text(AppLanguage.bilingual('Continue to secure payment', 'المتابعة للدفع الآمن')))
             else ...[
               if (_uri != null) OutlinedButton.icon(
                 onPressed: _working ? null : _open,
                 icon: const Icon(Icons.open_in_browser),
-                label: Text(ar ? 'فتح نفس جلسة الدفع' : 'Resume the same checkout')),
+                label: Text(AppLanguage.bilingual('Resume the same checkout', 'فتح نفس جلسة الدفع'))),
               FilledButton.icon(
                 onPressed: _working ? null : _check,
                 icon: const Icon(Icons.refresh_rounded),
-                label: Text(ar ? 'فحص تأكيد الاشتراك' : 'Check activation status')),
+                label: Text(AppLanguage.bilingual('Check activation status', 'فحص تأكيد الاشتراك'))),
             ],
           ]),
         ),

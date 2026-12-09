@@ -8,7 +8,7 @@ import 'admin_withdrawal_methods_screen.dart';
 import 'admin_finance_configuration_screen.dart';
 
 String _t(String en, String ar) =>
-    AppLanguage.locale.value.languageCode == 'ar' ? ar : en;
+    AppLanguage.bilingual(en, ar);
 
 final AdminFinanceService _finances = AdminFinanceService(ApiClient());
 

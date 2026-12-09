@@ -15,7 +15,7 @@ const _pale = Color(0xFFE7F9F8);
 const _line = Color(0xFFE2EAF0);
 
 String _walletText(String english, String arabic) =>
-    AppLanguage.locale.value.languageCode == 'ar' ? arabic : english;
+    AppLanguage.bilingual(english, arabic);
 
 class PilotWalletScreen extends StatefulWidget {
   const PilotWalletScreen({super.key});

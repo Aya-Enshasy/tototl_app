@@ -468,7 +468,9 @@ class _SubmitReviewScreenState
             height: 7,
           ),
           Text(
-            'Rate $target based on your completed contract.',
+              AppLanguage.text(
+                'Rate {target} based on your completed contract.',
+              ).replaceAll('{target}', target),
             textAlign:
             TextAlign.center,
             style:

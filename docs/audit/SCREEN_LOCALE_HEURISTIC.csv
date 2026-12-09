@@ -1,0 +1,94 @@
+﻿Dart screen,Visible literal candidates (heuristic),Arabic mapped candidates,es-MX mapped candidates,es-MX missing candidates,Samples of missing Spanish phrases
+lib/features/admin/screens/admin_accounts_screen.dart,1,0,0,1,$value
+lib/features/admin/screens/admin_dashboard_screen.dart,4,2,3,1,$count
+lib/features/admin/screens/admin_finance_configuration_screen.dart,22,3,20,2,Base: ${item[; Version ${item[
+lib/features/admin/screens/admin_finance_screen.dart,1,0,0,1,$contextLine\n\n${critical ? _t(
+lib/features/admin/screens/admin_legal_identity_screen.dart,1,0,0,1,ID ${item[
+lib/features/admin/screens/admin_reviews_screen.dart,1,0,0,1,$badge
+lib/features/admin/screens/admin_settings_screen.dart,0,0,0,0,
+lib/features/admin/screens/admin_shell_screen.dart,5,4,4,1,Some accounts could not be loaded: ${_controller.errorMessage}
+lib/features/admin/screens/admin_user_review_screen.dart,9,7,9,0,
+lib/features/admin/screens/admin_withdrawal_methods_screen.dart,0,0,0,0,
+lib/features/admin/screens/admin_withdrawals_screen.dart,0,0,0,0,
+lib/features/admin/screens/admin_workspace_screen.dart,8,8,8,0,
+lib/features/admin/screens/company_review_screen.dart,0,0,0,0,
+lib/features/admin/screens/pending_companies_screen.dart,0,0,0,0,
+lib/features/admin/screens/pending_pilots_screen.dart,0,0,0,0,
+lib/features/admin/screens/pilot_review_screen.dart,0,0,0,0,
+lib/features/admin/screens/verification_history_screen.dart,1,0,0,1,Admin #${item.adminId}
+lib/features/auth/screens/chooseAccount/choose_account.dart,2,2,2,0,
+lib/features/auth/screens/forgot_password/forgot_password_screen.dart,10,9,9,1,If an account exists for\n${_emailController.text.trim()}\nwe’ve sent password reset instructions.
+lib/features/auth/screens/login/login_screen.dart,8,8,8,0,
+lib/features/auth/screens/register/company/company_register_step_four_screen.dart,0,0,0,0,
+lib/features/auth/screens/register/company/company_register_step_one_screen.dart,19,19,19,0,
+lib/features/auth/screens/register/company/company_register_step_three_screen.dart,3,3,3,0,
+lib/features/auth/screens/register/company/company_register_step_tow_screen.dart,22,21,21,1,+${_selectedWillingRegions.length - 3}
+lib/features/auth/screens/register/pilot/pilot_register_step_four_screen.dart,18,17,16,2,Uploading ${(progress * 100).round()}%; e.g. C-129384910
+lib/features/auth/screens/register/pilot/pilot_register_step_one_screen.dart,24,24,24,0,
+lib/features/auth/screens/register/pilot/pilot_register_step_three_screen.dart,20,19,9,11,"+${selectedItems.length - 3}; e.g. 1.2; e.g. 100; e.g. 1581F4ARX2109; e.g. 350; e.g. 4; e.g. 45; e.g. 50; e.g. DJI, Autel Robotics"
+lib/features/auth/screens/register/pilot/pilot_register_step_tow_screen.dart,17,16,16,1,+${_selectedWillingRegions.length - 3}
+lib/features/chat/screens/chat_list_screen.dart,0,0,0,0,
+lib/features/chat/screens/chat_screen.dart,0,0,0,0,
+lib/features/chat/screens/forward_message_screen.dart,0,0,0,0,
+lib/features/company/screens/applications/company_applicant_detail_screen.dart,40,34,34,6,#${_application.id}; Application #${_application.id}; Application for Job #${_application.jobPostingId}; Applied ${_formatDateTime(_application.createdAt)}; Contract #${contract.id}; Pilot #${_application.pilotProfileId}
+lib/features/company/screens/applications/company_applicant_list_item.dart,0,0,0,0,
+lib/features/company/screens/applications/company_application_screen.dart,7,5,5,2,$pending pending; $total total application${total == 1 ? 
+lib/features/company/screens/applications/company_document_viewer_screen.dart,10,10,10,0,
+lib/features/company/screens/contract/company_contract_detail_screen.dart,43,39,39,4,#${contract.id}; Contract #${contract.id}; Rate $pilotName; Round ${_submissions.length}
+lib/features/company/screens/contract/company_contract_location_screen.dart,5,5,5,0,
+lib/features/company/screens/contract/company_contracts_screen.dart,4,3,4,0,
+lib/features/company/screens/contract/company_funding_checkout_screen.dart,0,0,0,0,
+lib/features/company/screens/contract/company_submission_review_screen.dart,9,7,7,2,#${submission.id}; Submitted ${submission.submittedLabel}
+lib/features/company/screens/contract/create_company_contract_screen.dart,16,15,15,1,$amount ${request.currency.toUpperCase()} · ${_pretty(request.paymentType)} · Start ${_formatDate(request.startDate)}\n\nThe pilot will receive this contract in Pending status for review.
+lib/features/company/screens/contract/stripe_checkout_webview_screen.dart,0,0,0,0,
+lib/features/company/screens/home/company_home_screen.dart,17,13,13,4,"$greeting, $displayName; $planLabel  ·  $statusLabel; Funded ${_dashboardMoney(dashboard.fundedTotal)}; Funding queue ${dashboard.contractsAwaitingFundingCount}"
+lib/features/company/screens/jobs/company_job_detail_screen.dart,49,45,45,4,"#${job.id}; $label:; Cancel ""${job.title}"" permanently? This keeps the job in history as Cancelled.; This job is ${_pretty(job.status)}."
+lib/features/company/screens/jobs/company_jobs_screen.dart,7,7,7,0,
+lib/features/company/screens/jobs/company_pilot_directory_screen.dart,44,41,42,2,$loc\n${t(; $n ${t(
+lib/features/company/screens/jobs/edit_company_job_screen.dart,34,30,33,1,Current: $_existingCustomDroneSize
+lib/features/company/screens/jobs/post_job_screen.dart,37,36,37,0,
+lib/features/company/screens/messages/company_messages_screen.dart,0,0,0,0,
+lib/features/company/screens/profile/company_document_viewer_screen.dart,13,13,13,0,
+lib/features/company/screens/profile/company_edit_profile_screen.dart,37,35,35,2,$count; City • ${country.name}
+lib/features/company/screens/profile/company_profile_screen.dart,32,31,31,1,"Remove ""${document.displayName}"" from the company profile?"
+lib/features/notifications/screens/notifications_screen.dart,6,6,6,0,
+lib/features/payments/screens/payment_history_screen.dart,2,2,2,0,
+lib/features/pilot/screens/applications/application_details_screen.dart,44,38,44,0,
+lib/features/pilot/screens/applications/applications_screen.dart,22,15,18,4,$total total; $value; Application #${contract.jobApplicationId} · Job #${contract.jobPostingId}; Contract #${contract.id}
+lib/features/pilot/screens/applications/apply_for_job_screen.dart,24,23,22,2,Company budget: $budgetLabel; e.g. 50.00
+lib/features/pilot/screens/contract/pilot_completed_company_profile_screen.dart,14,14,14,0,
+lib/features/pilot/screens/contract/pilot_contract_detail_screen.dart,36,29,33,3,$status · Live workflow; Contract #${contract.id}; Round ${_submissions.length}
+lib/features/pilot/screens/contract/pilot_contracts_screen.dart,8,3,5,3,$value; Contract #${contract.id}; Mission #${contract.jobPostingId} · Application #${contract.jobApplicationId}
+lib/features/pilot/screens/contract/pilot_submit_work_screen.dart,9,9,9,0,
+lib/features/pilot/screens/drones/drone_details_screen.dart,18,18,18,0,
+lib/features/pilot/screens/drones/drone_form_screen.dart,4,4,4,0,
+lib/features/pilot/screens/drones/my_drones_screen.dart,15,12,13,2,$count ${count == 1 ? ; Drone ${index + 1}
+lib/features/pilot/screens/drones/profile_drones_section.dart,7,6,5,2, • ; View all ${_controller.drones.length}
+lib/features/pilot/screens/home/presentation/home_screen.dart,9,7,7,2,$planLabel  ·  $statusLabel; With $company
+lib/features/pilot/screens/home/widgets/availability_card.dart,16,16,16,0,
+lib/features/pilot/screens/home/widgets/home_header.dart,0,0,0,0,
+lib/features/pilot/screens/home/widgets/my_drone_card.dart,1,1,1,0,
+lib/features/pilot/screens/home/widgets/pilot_home_snapshot.dart,0,0,0,0,
+lib/features/pilot/screens/home/widgets/recent_applications_section.dart,2,2,2,0,
+lib/features/pilot/screens/jobs/find_drone_jobs_screen.dart,22,20,20,2,$count; $count ${count == 1 ? 
+lib/features/pilot/screens/jobs/job_details.dart,29,29,29,0,
+lib/features/pilot/screens/jobs/jobs_screen.dart,21,19,19,2,$count; $count jobs found
+lib/features/pilot/screens/jobs/pilot_company_profile_screen.dart,12,12,12,0,
+lib/features/pilot/screens/licenses/pilot_license_details_screen.dart,26,25,25,1,This will permanently remove ${license.licenseType.isEmpty ? 
+lib/features/pilot/screens/licenses/pilot_license_document_viewer_screen.dart,11,10,10,1,Unable to display this PDF: $error
+lib/features/pilot/screens/licenses/pilot_license_form_screen.dart,11,11,11,0,
+lib/features/pilot/screens/licenses/pilot_licenses_screen.dart,21,20,20,1,This will permanently remove ${license.licenseType.isEmpty ? 
+lib/features/pilot/screens/licenses/profile_licenses_section.dart,8,7,8,0,
+lib/features/pilot/screens/message/messages_screen.dart,4,4,4,0,
+lib/features/pilot/screens/notification/NotificationsScreen.dart,0,0,0,0,
+lib/features/pilot/screens/profile/pilot_edit_profile_screen.dart,52,51,51,1,$count
+lib/features/pilot/screens/profile/profile_screen.dart,15,14,15,0,
+lib/features/reviews/screens/reviews_screen.dart,7,6,6,1,#${review.contractId}
+lib/features/reviews/screens/submit_review_screen.dart,10,9,10,0,
+lib/features/shared/screens/phase3_overview_card.dart,5,5,5,0,
+lib/features/shared/screens/profile/account_settings_screen.dart,22,2,22,0,
+lib/features/shared/screens/profile/legal_identity_screen.dart,2,0,1,1,• ${file.name}
+lib/features/subscriptions/screens/plan_selection_screen.dart,28,19,25,3,Job postings: $jobLimit; Pilot applications: $applicationLimit; Status: ${_subscription.current!.statusLabel}
+lib/features/subscriptions/screens/subscription_center_screen.dart,0,0,0,0,
+lib/features/subscriptions/screens/subscription_checkout_screen.dart,0,0,0,0,
+lib/features/wallet/screens/pilot_wallet_screen.dart,0,0,0,0,

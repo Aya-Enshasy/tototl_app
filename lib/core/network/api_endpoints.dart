@@ -171,6 +171,17 @@ class ApiEndpoints {
   static String adminActivateFeePolicy(int id) => '/admin/fee-policies/$id/activate';
   static String adminDeactivateFeePolicy(int id) => '/admin/fee-policies/$id/deactivate';
 
+  // Platform administration (document (6).json, December 2026).
+  static const String adminStatistics = '/admin/statistics';
+  static const String adminAllJobPostings = '/admin/job-postings';
+  static const String adminAllApplications = '/admin/applications';
+  static const String adminAllReviews = '/admin/reviews';
+  static String adminHideReview(int id) => '/admin/reviews/$id/hide';
+  static String adminUnhideReview(int id) => '/admin/reviews/$id/unhide';
+  static const String adminSubscriptionPlans = '/admin/subscription-plans';
+  static String adminSubscriptionPlan(int id) => '/admin/subscription-plans/$id';
+  static String adminSyncSubscriptionPlan(int id) => '/admin/subscription-plans/$id/sync';
+
   // ==========================================================================
   // COMPANY CONTRACTS
   // ==========================================================================

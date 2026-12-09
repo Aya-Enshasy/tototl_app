@@ -10,6 +10,7 @@ import '../localization/app_language.dart';
 import '../storage/token_storage.dart';
 import '../storage/user_session_storage.dart';
 import 'notification_inbox_state.dart';
+import 'android_notification_channels.dart';
 
 /// Handles *receiving* Firebase pushes and notification taps. A trusted sender
 /// is required on the server; the app cannot send pushes to other users.
@@ -34,6 +35,8 @@ class PushNotificationCoordinator with WidgetsBindingObserver {
     if (_initialized) return;
     _initialized = true;
     WidgetsBinding.instance.addObserver(this);
+    // Must exist before an Android FCM payload selects a category channel.
+    await AndroidNotificationChannels.create();
 
     try {
       await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
@@ -47,7 +50,9 @@ class PushNotificationCoordinator with WidgetsBindingObserver {
 
     _foreground = FirebaseMessaging.onMessage.listen((message) {
       if (!_authenticatedReady) return;
-      NotificationInboxState.instance.onIncomingNotification();
+      if (message.data['type'] != 'message_received') {
+        NotificationInboxState.instance.onIncomingNotification();
+      }
       final item = _modelFromMessage(message);
       final title = (message.notification?.title ?? item.displayTitle).trim();
       final body = (message.notification?.body ?? item.displayBody).trim();
@@ -158,7 +163,7 @@ class PushNotificationCoordinator with WidgetsBindingObserver {
     } else if (nested is Map) {
       raw.addAll(Map<String, dynamic>.from(nested));
     }
-    raw['id'] ??= raw['notification_id'] ?? notificationId ?? '';
+    raw['id'] ??= raw['notification_id'] ?? ''; // FCM message ID is not an inbox ID.
     raw['title'] ??= title;
     raw['body'] ??= body;
     return AppNotificationModel.fromJson(raw);

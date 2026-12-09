@@ -8,7 +8,7 @@ import '../services/admin_finance_service.dart';
 import '../widgets/admin_design.dart';
 
 String _label(String en, String ar) =>
-    AppLanguage.locale.value.languageCode == 'ar' ? ar : en;
+    AppLanguage.bilingual(en, ar);
 
 Widget _input(TextEditingController controller, String label,
     {bool secret = false, TextInputType? keyboard, int lines = 1}) => Padding(

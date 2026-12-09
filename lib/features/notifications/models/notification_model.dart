@@ -59,6 +59,7 @@ class NotificationListModel {
 class AppNotificationModel {
   final String id;
   final String type;
+  final String category;
 
   final String title;
   final String body;
@@ -80,6 +81,7 @@ class AppNotificationModel {
   const AppNotificationModel({
     required this.id,
     required this.type,
+    this.category = '',
     this.title = '',
     this.body = '',
     this.relatedType = '',
@@ -140,9 +142,8 @@ class AppNotificationModel {
       id: _asString(
         json['id'],
       ),
-      type: _asString(
-        json['type'],
-      ).toLowerCase(),
+      type: _asString(json['type'] ?? payload['type']).toLowerCase(),
+      category: _asString(json['category'] ?? payload['category']).toLowerCase(),
       title: title,
       body: body,
       relatedType: relatedType,
@@ -183,6 +184,15 @@ class AppNotificationModel {
       relatedType.isNotEmpty &&
           relatedId != null &&
           relatedId! > 0;
+
+  bool get isMessageReceived => type == 'message_received';
+  bool get isJobInvitation => type == 'job_invitation';
+  bool get isJobMatched => type == 'job_matched';
+  bool get isJobClosingSoon => type == 'job_closing_soon';
+  bool get isJobReminder => type == 'job_reminder';
+
+  bool get relatesToConversation => relatedType == 'conversation';
+  bool get relatesToJobPosting => relatedType == 'job_posting';
 
   bool get isAccountStatusChanged =>
       type == 'account_status_changed';
@@ -247,6 +257,11 @@ class AppNotificationModel {
     }
 
     switch (type) {
+      case 'message_received': return 'New message';
+      case 'job_invitation': return 'Job invitation';
+      case 'job_matched': return 'New matching job';
+      case 'job_closing_soon': return 'Job closing soon';
+      case 'job_reminder': return 'Mission reminder';
       case 'account_status_changed':
         return 'Account Update';
 
@@ -307,6 +322,7 @@ class AppNotificationModel {
   AppNotificationModel copyWith({
     String? id,
     String? type,
+    String? category,
     String? title,
     String? body,
     String? relatedType,
@@ -322,6 +338,7 @@ class AppNotificationModel {
     return AppNotificationModel(
       id: id ?? this.id,
       type: type ?? this.type,
+      category: category ?? this.category,
       title: title ?? this.title,
       body: body ?? this.body,
       relatedType:

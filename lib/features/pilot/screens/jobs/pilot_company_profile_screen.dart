@@ -18,6 +18,23 @@ class PilotCompanyProfileScreen extends StatelessWidget {
 
   final PilotJobCompanySummary company;
 
+  /// A job listing reveals the public company card only. Older locally cached
+  /// job objects can contain fields now restricted by the backend, so we
+  /// explicitly strip address/website/description/work regions before rendering.
+  PilotJobCompanySummary get publicCompany => PilotJobCompanySummary(
+    id: company.id,
+    userId: company.userId,
+    name: company.name,
+    industryType: company.industryType,
+    country: company.country,
+    state: company.state,
+    city: company.city,
+    profilePhoto: company.profilePhoto,
+    verified: company.verified,
+    ratingAverage: company.ratingAverage,
+    ratingCount: company.ratingCount,
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -39,13 +56,14 @@ class PilotCompanyProfileScreen extends StatelessWidget {
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
                     children: [
-                      _CompanyHero(company: company),
+                      _CompanyHero(company: publicCompany),
                       const SizedBox(height: 10),
-                      _AboutCard(company: company),
-                      const SizedBox(height: 10),
-                      _CompanyDetailsCard(company: company),
-                      const SizedBox(height: 10),
-                      _ServiceRegionsCard(company: company),
+                      _CompanyDetailsCard(company: publicCompany),
+                      if (company.ratingAverage.isNotEmpty) Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        child: Text('${AppLanguage.text('Rating')}: '
+                          '${company.ratingAverage} (${company.ratingCount})'),
+                      ),
                     ],
                   ),
                 ),

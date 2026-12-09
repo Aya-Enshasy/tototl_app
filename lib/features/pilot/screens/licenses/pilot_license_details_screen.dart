@@ -110,7 +110,7 @@ class _PilotLicenseDetailsScreenState
             style: TextStyle(color: _ink, fontWeight: FontWeight.w900),
           ),
           content: Text(
-            'This will permanently remove ${license.licenseType.isEmpty ? 'this credential' : license.licenseType} from your profile.',
+            AppLanguage.text('This will permanently remove ${license.licenseType.isEmpty ? 'this credential' : license.licenseType} from your profile.'),
             style: const TextStyle(color: _muted, fontSize: 12, height: 1.4),
           ),
           actions: [

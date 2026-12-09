@@ -1,6 +1,65 @@
 /// API-backed chat models. Firebase keys are deliberately not used here.
 /// The server is authoritative: only stable server message IDs and client UUIDs
 /// identify messages, including after reconnects and duplicate Pusher events.
+/// Server-generated contract lifecycle event embedded in a normal text message.
+/// `senderId` is not a label for this event; the event itself is authoritative.
+class ChatContractEvent {
+  const ChatContractEvent({required this.key, required this.contractId,
+    this.contractTitle});
+  final String key;
+  final int contractId;
+  final String? contractTitle;
+
+  static ChatContractEvent? fromApi(Object? raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, dynamic>.from(raw);
+    final id = int.tryParse('${map['contractId'] ?? ''}');
+    if (id == null || id <= 0) return null;
+    final key = '${map['key'] ?? ''}'.trim();
+    if (key.isEmpty) return null;
+    final title = '${map['contractTitle'] ?? ''}'.trim();
+    return ChatContractEvent(key: key, contractId: id,
+      contractTitle: title.isEmpty || title == 'null' ? null : title);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'key': key, 'contractId': contractId, 'contractTitle': contractTitle,
+  };
+
+  String localized(String fallback, {String language = 'en'}) {
+    final translations = language == 'ar' ? const <String, String>{
+      'contract_created': 'تم عرض العقد',
+      'contract_signed': 'تم توقيع العقد',
+      'contract_declined': 'تم رفض العقد',
+      'contract_funded': 'تم تمويل العقد وحجز المبلغ',
+      'work_started': 'بدأ العمل على العقد',
+      'work_delivered': 'تم تسليم العمل للمراجعة',
+      'revision_requested': 'طُلب تعديل العمل',
+      'work_approved': 'تم اعتماد العمل',
+      'contract_cancelled': 'تم إلغاء العقد',
+      'contract_terminated': 'تم إنهاء العقد',
+      'contract_reviewed': 'تم تقديم تقييم للعقد',
+    } : const <String, String>{
+      'contract_created': 'Contract offered',
+      'contract_signed': 'Contract signed',
+      'contract_declined': 'Contract declined',
+      'contract_funded': 'Contract funded in escrow',
+      'work_started': 'Work started',
+      'work_delivered': 'Work delivered for review',
+      'revision_requested': 'Revision requested',
+      'work_approved': 'Work approved',
+      'contract_cancelled': 'Contract cancelled',
+      'contract_terminated': 'Contract terminated',
+      'contract_reviewed': 'Contract reviewed',
+    };
+    final action = translations[key];
+    if (action == null) return fallback; // Unknown event: show server text.
+    final contract = contractTitle == null ? '#$contractId'
+        : '“$contractTitle” (#$contractId)';
+    return '$action: $contract';
+  }
+}
+
 class ChatConversation {
   const ChatConversation({
     required this.id,
@@ -13,6 +72,7 @@ class ChatConversation {
     required this.realtimeChannel,
     this.partnerPhotoUrl = '',
     this.unreadCount = 0,
+    this.lastMessageEvent,
     this.contractIds = const [],
   });
 
@@ -27,6 +87,7 @@ class ChatConversation {
   final String lastSenderId;
   final String realtimeChannel;
   final int unreadCount;
+  final ChatContractEvent? lastMessageEvent;
 
   factory ChatConversation.fromApi(Map<String, dynamic> json, String currentUserId) {
     final partner = _object(json['partner']) ??
@@ -69,6 +130,8 @@ class ChatConversation {
         partner['profile_photo_url'], partner['photo_url'], partner['avatar'],
         json['partner_photo_url'], rolesPartner['profile_photo_url'],
       ]),
+      lastMessageEvent: ChatContractEvent.fromApi(json['last_message_event'] ??
+          last?['event']),
       lastMessage: last == null ? _string(json['last_message']) :
           _firstString([last['text'], last['preview'], last['type']]),
       lastMessageAt: _timestamp(json['last_message_at'] ??
@@ -118,6 +181,7 @@ class ChatMessage {
     this.fileSize,
     this.deleted = false,
     this.deletedAt,
+    this.event,
     this.delivery = ChatDelivery.sent,
   });
 
@@ -135,12 +199,13 @@ class ChatMessage {
   final int? fileSize;
   final bool deleted;
   final int? deletedAt;
+  final ChatContractEvent? event;
   final ChatDelivery delivery;
 
   bool get isImage => type == 'image' || mimeType.startsWith('image/');
   bool get isFile => type == 'file' && !isImage;
-  bool get isContractEvent => const {'system', 'contract_event', 'contract-event'}
-      .contains(type);
+  bool get isContractEvent => event != null ||
+      const {'system', 'contract_event', 'contract-event'}.contains(type);
   bool get isPending => delivery != ChatDelivery.sent;
   bool get isServerMessage => int.tryParse(id) != null;
 
@@ -154,6 +219,7 @@ class ChatMessage {
       sentAt: _timestamp(json['sentAt']),
       text: deleted ? '' : _string(json['text']),
       type: _firstString([json['type']], fallback: 'text'),
+      event: ChatContractEvent.fromApi(json['event']),
       mediaUrl: deleted ? '' : _string(json['mediaUrl']),
       mediaDurationMs: _int(json['mediaDurationMs']) ?? 0,
       mimeType: _string(json['mimeType']),
@@ -169,12 +235,13 @@ class ChatMessage {
     text: text, sentAt: sentAt, type: type, mediaUrl: mediaUrl,
     mediaDurationMs: mediaDurationMs, mimeType: mimeType,
     fileName: fileName, fileSize: fileSize,
-    deleted: deleted, deletedAt: deletedAt, delivery: delivery ?? this.delivery,
+    event: event, deleted: deleted, deletedAt: deletedAt, delivery: delivery ?? this.delivery,
   );
 
   ChatMessage asDeleted(int? when) => ChatMessage(
     id: id, clientId: clientId, senderId: senderId, receiverId: receiverId,
-    text: '', sentAt: sentAt, type: type, deleted: true, deletedAt: when,
+    text: '', sentAt: sentAt, type: type, event: event,
+    deleted: true, deletedAt: when,
   );
 }
 

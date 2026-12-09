@@ -33,7 +33,7 @@ class _LegalIdentityScreenState extends State<LegalIdentityScreen> {
   String? error;
 
   String tr(String en, String ar, String de) => switch (AppLanguage.locale.value.languageCode) {
-    'ar' => ar, 'de' => de, _ => en,
+    'ar' => ar, 'es' => AppLanguage.text(en), _ => en,
   };
 
   @override

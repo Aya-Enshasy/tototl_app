@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../../core/notifications/fcm_token_manager.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -42,6 +43,8 @@ class LogoutService {
       _debugLog('request method=POST path=${ApiEndpoints.logout}');
       final response = await apiClient.post(
         ApiEndpoints.logout,
+        data: {if ((await FcmLocalTokenStorage.getToken())?.isNotEmpty == true)
+          'fcm_token': await FcmLocalTokenStorage.getToken()},
         options: Options(
           headers: {
             'Accept': 'application/json',

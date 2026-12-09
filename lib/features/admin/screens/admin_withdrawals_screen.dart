@@ -9,7 +9,7 @@ const _mint = Color(0xFF168B85);
 const _border = Color(0xFFE3EAF0);
 
 String _w(String en, String ar) =>
-  AppLanguage.locale.value.languageCode == 'ar' ? ar : en;
+  AppLanguage.bilingual(en, ar);
 
 /// Deliberately not loaded at admin dashboard startup. One GET on entry, one
 /// GET for an opened record, one POST per confirmed action.

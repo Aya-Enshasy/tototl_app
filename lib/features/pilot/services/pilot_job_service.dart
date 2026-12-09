@@ -162,6 +162,7 @@ class PilotJobService {
         currentPage: _asInt(meta['current_page']) ?? 1,
         perPage: _asInt(meta['per_page']) ?? 15,
         total: _asInt(meta['total']) ?? jobs.length,
+        hiddenByPlan: _asInt(meta['hidden_by_plan']) ?? 0,
         lastPage: _asInt(meta['last_page']) ?? 1,
       );
     }

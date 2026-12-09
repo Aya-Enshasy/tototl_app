@@ -35,6 +35,9 @@ import '../../payments/screens/payment_history_screen.dart';
 import '../../subscriptions/screens/subscription_center_screen.dart';
 
 import '../../reviews/screens/reviews_screen.dart';
+import '../../pilot/screens/jobs/job_details.dart';
+import '../../pilot/screens/jobs/find_drone_jobs_screen.dart';
+import '../../chat/screens/chat_list_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
@@ -112,8 +115,14 @@ class _NotificationsScreenState
   Future<void> _initializeInbox() async {
     await _loadRole();
     if (!mounted) return;
-    final loading = _controller.loadNotifications();
     final incoming = widget.initialNotification;
+    // Message pushes have no persisted server notification row. Avoid a
+    // needless GET /notifications before navigating to the conversation.
+    if (incoming?.isMessageReceived == true) {
+      await _openNotification(incoming!);
+      return;
+    }
+    final loading = _controller.loadNotifications();
 
     // With authenticated FCM routing metadata we can navigate immediately;
     // the API list continues loading without holding the user on a spinner.
@@ -311,6 +320,29 @@ class _NotificationsScreenState
     });
 
     try {
+      // Push message notifications are deliberately absent from the stored
+      // inbox. Their related_id refers to a conversation, NOT a contract.
+      if (notification.isMessageReceived || relatedType == 'conversation') {
+        if (_isCompany || _isPilot) {
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ChatInboxScreen(initialConversationId: relatedId),
+          ));
+        }
+        return;
+      }
+      if (notification.isJobInvitation || notification.isJobMatched ||
+          notification.isJobClosingSoon || relatedType == 'job_posting') {
+        if (_isPilot) {
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => relatedId != null && relatedId > 0
+                ? JobDetailsScreen(jobId: relatedId)
+                : const FindDroneJobsScreen(),
+          ));
+        }
+        return;
+      }
+      // job_reminder has related_type contract; the normal route below
+      // already opens the exact company/pilot contract details.
       switch (relatedType) {
       // =====================================================================
       // CONTRACT

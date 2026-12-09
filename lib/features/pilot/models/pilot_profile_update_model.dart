@@ -1,5 +1,6 @@
 class PilotProfileUpdateRequest {
   final String? bio;
+  final bool? directoryVisible;
   final int experienceYears;
   final String? nationality;
   final DateTime? dateOfBirth;
@@ -13,6 +14,7 @@ class PilotProfileUpdateRequest {
 
   const PilotProfileUpdateRequest({
     this.bio,
+    this.directoryVisible,
     required this.experienceYears,
     this.nationality,
     this.dateOfBirth,
@@ -28,6 +30,7 @@ class PilotProfileUpdateRequest {
   Map<String, dynamic> toJson() {
     return {
       'bio': _nullable(bio),
+      if (directoryVisible != null) 'directory_visible': directoryVisible,
       'experience_years': experienceYears,
       'nationality': _nullable(nationality),
       'date_of_birth': dateOfBirth == null

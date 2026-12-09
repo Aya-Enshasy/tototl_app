@@ -147,7 +147,7 @@ class _PilotLicensesScreenState extends State<PilotLicensesScreen> {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'This will permanently remove ${license.licenseType.isEmpty ? 'this credential' : license.licenseType} from your profile.',
+                  AppLanguage.text('This will permanently remove ${license.licenseType.isEmpty ? 'this credential' : license.licenseType} from your profile.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: _muted,

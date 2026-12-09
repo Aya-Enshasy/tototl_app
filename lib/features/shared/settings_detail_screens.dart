@@ -1,6 +1,12 @@
 import 'package:tototl_app/core/localization/localized_text.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/network/api_client.dart';
+import '../notifications/services/notification_preferences_service.dart';
+import 'package:tototl_app/features/company/screens/profile/company_edit_profile_screen.dart';
+import 'package:tototl_app/features/pilot/screens/profile/pilot_edit_profile_screen.dart';
+import 'package:tototl_app/features/auth/screens/forgot_password/forgot_password_screen.dart';
+import 'package:tototl_app/features/auth/controllers/auth_controller.dart';
+import 'package:tototl_app/features/auth/services/auth_service.dart';
 
 import '../../core/localization/app_language.dart';
 import '../../core/theme/app_colors.dart';
@@ -54,358 +60,59 @@ class SettingsPage extends StatelessWidget {
 // UPDATE PROFILE SCREEN
 // ============================================================================
 
-class UpdateProfileScreen extends StatefulWidget {
-  const UpdateProfileScreen({
-    super.key,
-    required this.isCompany,
-  });
-
+/// Compatibility route: use the real role-specific API editor.
+/// Never show fabricated user data or claim that an unsent form was saved.
+class UpdateProfileScreen extends StatelessWidget {
+  const UpdateProfileScreen({super.key, required this.isCompany});
   final bool isCompany;
 
   @override
-  State<UpdateProfileScreen> createState() =>
-      _UpdateProfileScreenState();
-}
-
-class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
-  final _form = GlobalKey<FormState>();
-
-  late final TextEditingController name = TextEditingController(
-    text: widget.isCompany
-        ? 'SunTech Energy Ltd.'
-        : 'Aya Inshasi',
-  );
-
-  final email = TextEditingController(
-    text: 'aya@tototl.com',
-  );
-
-  final phone = TextEditingController(
-    text: '+970 59 125 4567',
-  );
-
-  final location = TextEditingController(
-    text: 'Gaza, Palestine',
-  );
-
-  @override
-  void dispose() {
-    name.dispose();
-    email.dispose();
-    phone.dispose();
-    location.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsPage(
-      title: tr('updateProfile'),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          30,
-        ),
-        children: [
-          Center(
-            child: Stack(
-              children: [
-                const CircleAvatar(
-                  radius: 43,
-                  backgroundColor: AppColors.blueBg,
-                  child: Icon(
-                    Icons.person_rounded,
-                    size: 42,
-                    color: AppColors.blue,
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: CircleAvatar(
-                    radius: 15,
-                    backgroundColor: AppColors.primary,
-                    child: const Icon(
-                      Icons.edit_rounded,
-                      color: Colors.white,
-                      size: 15,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 26),
-
-          _Card(
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    tr('personalInfo'),
-                    style: _heading,
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  _field(
-                    tr('fullName'),
-                    name,
-                    Icons.person_outline_rounded,
-                  ),
-
-                  _field(
-                    tr('email'),
-                    email,
-                    Icons.email_outlined,
-                    type: TextInputType.emailAddress,
-                  ),
-
-                  _field(
-                    tr('phone'),
-                    phone,
-                    Icons.phone_outlined,
-                    type: TextInputType.phone,
-                  ),
-
-                  _field(
-                    tr('location'),
-                    location,
-                    Icons.location_on_outlined,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          _SaveButton(
-            label: tr('saveChanges'),
-            onTap: () {
-              if (_form.currentState!.validate()) {
-                _message(
-                  context,
-                  tr('saved'),
-                );
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _field(
-      String label,
-      TextEditingController controller,
-      IconData icon, {
-        TextInputType? type,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        bottom: 16,
-      ),
-      child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
-        children: [
-          Text(AppLanguage.text(
-            label),
-            style: _label,
-          ),
-
-          const SizedBox(height: 7),
-
-          TextFormField(
-            controller: controller,
-            keyboardType: type,
-            validator: (v) {
-              if (v == null ||
-                  v.trim().isEmpty) {
-                return '$label is required';
-              }
-
-              return null;
-            },
-            decoration: _decoration(icon),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => isCompany
+      ? const CompanyEditProfileScreen()
+      : const PilotEditProfileScreen();
 }
 
 // ============================================================================
 // CHANGE PASSWORD SCREEN
 // ============================================================================
 
-class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({
-    super.key,
-  });
-
-  @override
-  State<ChangePasswordScreen> createState() =>
-      _ChangePasswordScreenState();
-}
-
-class _ChangePasswordScreenState
-    extends State<ChangePasswordScreen> {
-  final _form = GlobalKey<FormState>();
-
-  final old = TextEditingController();
-  final password = TextEditingController();
-  final confirm = TextEditingController();
-
-  bool show = false;
-
-  @override
-  void dispose() {
-    old.dispose();
-    password.dispose();
-    confirm.dispose();
-    super.dispose();
-  }
+/// There is no current-password update endpoint in the supplied OpenAPI.
+/// The supported recovery flow sends a reset email; it does not claim success
+/// until the backend confirms the request. Never display fake password changes.
+class ChangePasswordScreen extends StatelessWidget {
+  const ChangePasswordScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLanguage.text;
     return SettingsPage(
-      title: tr('changePassword'),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          30,
-        ),
-        children: [
-          _Card(
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    tr('security'),
-                    style: _heading,
-                  ),
-
-                  const SizedBox(height: 9),
-
-                  const LocalizedText(
-                    'Use at least 8 characters to keep your account secure.',
-                    style: TextStyle(
-                      color: AppColors.grey,
-                      fontSize: 12.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  _passwordField(
-                    tr('currentPassword'),
-                    old,
-                  ),
-
-                  _passwordField(
-                    tr('newPassword'),
-                    password,
-                    isNew: true,
-                  ),
-
-                  _passwordField(
-                    tr('confirmPassword'),
-                    confirm,
-                    isConfirm: true,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          _SaveButton(
-            label: tr('changePassword'),
-            onTap: () {
-              if (_form.currentState!.validate()) {
-                _message(
-                  context,
-                  tr('passwordChanged'),
-                );
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _passwordField(
-      String label,
-      TextEditingController controller, {
-        bool isNew = false,
-        bool isConfirm = false,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        bottom: 16,
-      ),
-      child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
-        children: [
-          Text(AppLanguage.text(
-            label),
-            style: _label,
-          ),
-
-          const SizedBox(height: 7),
-
-          TextFormField(
-            controller: controller,
-            obscureText: !show,
-            validator: (v) {
-              if (v == null ||
-                  v.length < 8) {
-                return 'Use at least 8 characters';
-              }
-
-              if (isConfirm &&
-                  v != password.text) {
-                return 'Passwords do not match';
-              }
-
-              return null;
-            },
-            decoration:
-            _decoration(
-              Icons.lock_outline_rounded,
-            ).copyWith(
-              suffixIcon: IconButton(
-                icon: Icon(
-                  show
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: AppColors.grey,
+      title: AppLanguage.t('changePassword'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.lock_reset_outlined, size: 52, color: AppColors.primary),
+            const SizedBox(height: 18),
+            Text(t('Password reset'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Text(t('You can securely request a password reset link by email.'),
+              textAlign: TextAlign.center),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ForgotPasswordScreen(
+                  authController: AuthController(AuthService(ApiClient())),
                 ),
-                onPressed: () {
-                  setState(() {
-                    show = !show;
-                  });
-                },
-              ),
+              )),
+              icon: const Icon(Icons.email_outlined),
+              label: Text(t('Send password reset email')),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -468,9 +175,9 @@ class LanguageScreen extends StatelessWidget {
                       '🇵🇸',
                       ),
                       (
-                      'de',
-                      'Deutsch',
-                      '🇩🇪',
+                      'es',
+                      'Español (México)',
+                      '🇲🇽',
                       ),
                     ].map(
                           (item) {
@@ -883,13 +590,23 @@ class NotificationPreferencesScreen extends StatefulWidget {
 
 class _NotificationPreferencesScreenState
     extends State<NotificationPreferencesScreen> {
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
-
+  final NotificationPreferencesService _service =
+      NotificationPreferencesService(ApiClient());
+  Map<String, bool> _preferences = const {};
+  final Set<String> _saving = <String>{};
   bool _loading = true;
-  bool _applications = true;
-  bool _jobs = true;
-  bool _messages = true;
-  bool _account = true;
+  String? _error;
+
+  static const _items = <(String, IconData, String, String)>[
+    ('account', Icons.security_outlined, 'Account alerts', 'Account and verification updates'),
+    ('jobs', Icons.work_outline_rounded, 'Job alerts', 'Matching and closing jobs'),
+    ('applications', Icons.people_alt_outlined, 'Applications', 'Application status and invitations'),
+    ('contracts', Icons.assignment_outlined, 'Contracts', 'Contract milestones'),
+    ('payments', Icons.payments_outlined, 'Payments', 'Funding and refunds'),
+    ('subscriptions', Icons.workspace_premium_outlined, 'Subscriptions', 'Plan and billing updates'),
+    ('messages', Icons.chat_bubble_outline_rounded, 'Messages', 'New conversation messages'),
+    ('reminders', Icons.alarm_outlined, 'Reminders', 'Upcoming work and deadlines'),
+  ];
 
   @override
   void initState() {
@@ -898,152 +615,64 @@ class _NotificationPreferencesScreenState
   }
 
   Future<void> _load() async {
+    if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final values = await Future.wait([
-        _storage.read(key: 'company_notify_applications'),
-        _storage.read(key: 'company_notify_jobs'),
-        _storage.read(key: 'company_notify_messages'),
-        _storage.read(key: 'company_notify_account'),
-      ]);
-
-      if (!mounted) return;
-      setState(() {
-        _applications = _readBool(values[0], true);
-        _jobs = _readBool(values[1], true);
-        _messages = _readBool(values[2], true);
-        _account = _readBool(values[3], true);
+      final result = await _service.load();
+      if (mounted) setState(() { _preferences = result; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() {
+        _error = 'Could not load server notification preferences. Please retry.';
         _loading = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
-  bool _readBool(String? raw, bool fallback) {
-    if (raw == '1') return true;
-    if (raw == '0') return false;
-    return fallback;
-  }
-
-  Future<void> _set(String key, bool value, VoidCallback update) async {
-    update();
-    await _storage.write(key: key, value: value ? '1' : '0');
+  Future<void> _set(String category, bool value) async {
+    if (_saving.contains(category)) return;
+    setState(() { _saving.add(category); _error = null; });
+    try {
+      final result = await _service.update(category, value);
+      if (mounted) setState(() => _preferences = result);
+    } catch (_) {
+      if (mounted) setState(() => _error =
+          'Could not save this change to the server. Please retry.');
+    } finally {
+      if (mounted) setState(() => _saving.remove(category));
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SettingsPage(
-      title: 'Notifications',
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
-        children: [
-          _Card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const LocalizedText(
-                  'Company alerts',
-                  style: TextStyle(
-                    color: AppColors.navy,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                const LocalizedText(
-                  'Choose which activity you want highlighted on this device.',
-                  style: TextStyle(
-                    color: AppColors.grey,
-                    fontSize: 11.2,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _NotificationToggle(
-                  icon: Icons.people_alt_outlined,
-                  title: 'New applications',
-                  subtitle: 'When a pilot applies to one of your jobs',
-                  value: _applications,
-                  onChanged: (value) => _set(
-                    'company_notify_applications',
-                    value,
-                        () => setState(() => _applications = value),
-                  ),
-                ),
-                const Divider(color: AppColors.cardBorder),
-                _NotificationToggle(
-                  icon: Icons.work_outline_rounded,
-                  title: 'Job activity',
-                  subtitle: 'Publishing, closing and job status updates',
-                  value: _jobs,
-                  onChanged: (value) => _set(
-                    'company_notify_jobs',
-                    value,
-                        () => setState(() => _jobs = value),
-                  ),
-                ),
-                const Divider(color: AppColors.cardBorder),
-                _NotificationToggle(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Messages',
-                  subtitle: 'New pilot and mission conversations',
-                  value: _messages,
-                  onChanged: (value) => _set(
-                    'company_notify_messages',
-                    value,
-                        () => setState(() => _messages = value),
-                  ),
-                ),
-                const Divider(color: AppColors.cardBorder),
-                _NotificationToggle(
-                  icon: Icons.security_outlined,
-                  title: 'Account alerts',
-                  subtitle: 'Verification and important account activity',
-                  value: _account,
-                  onChanged: (value) => _set(
-                    'company_notify_account',
-                    value,
-                        () => setState(() => _account = value),
-                  ),
-                ),
+  Widget build(BuildContext context) => SettingsPage(
+    title: 'Notifications',
+    child: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 30), children: [
+          if (_error != null) ...[
+            Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+            TextButton(onPressed: _load, child: const Text('Try again')),
+          ],
+          if (_preferences.isNotEmpty) _Card(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Push notification preferences', style:
+                  TextStyle(color: AppColors.navy, fontSize: 15,
+                      fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Saved to your account. In-app notifications remain available when push is off.',
+                style: TextStyle(color: AppColors.grey, fontSize: 11)),
+              const SizedBox(height: 14),
+              for (var i = 0; i < _items.length; i++) ...[
+                if (i > 0) const Divider(color: AppColors.cardBorder),
+                _NotificationToggle(icon: _items[i].$2,
+                  title: _items[i].$3, subtitle: _items[i].$4,
+                  value: _preferences[_items[i].$1] ?? true,
+                  onChanged: _saving.contains(_items[i].$1)
+                      ? null : (value) => _set(_items[i].$1, value)),
               ],
-            ),
-          ),
-          const SizedBox(height: 13),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.blueBg,
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child:  Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.phone_android_rounded,
-                  color: AppColors.blue,
-                  size: 18,
-                ),
-                SizedBox(width: 9),
-                Expanded(
-                  child: Text(AppLanguage.text(
-                    'These choices are saved locally on this device. Server-side notification preference endpoints can be linked later without changing this screen.'),
-                    style: TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 10.8,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            ],
+          )),
+        ]),
+  );
 }
 
 class _NotificationToggle extends StatelessWidget {
@@ -1059,7 +688,7 @@ class _NotificationToggle extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {

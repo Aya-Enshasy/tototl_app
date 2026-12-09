@@ -17,7 +17,10 @@ import 'chat_screen.dart';
 String _tr(String text) => AppLanguage.text(text);
 
 class ChatInboxScreen extends StatefulWidget {
-  const ChatInboxScreen({super.key, this.defaultRecipientId, this.defaultRecipientName});
+  const ChatInboxScreen({super.key, this.defaultRecipientId,
+    this.defaultRecipientName, this.initialConversationId});
+  /// FCM message_received.related_id is the shared conversation ID.
+  final int? initialConversationId;
   @Deprecated('The inbox is resolved by authenticated server conversations.')
   final String? defaultRecipientId;
   @Deprecated('The inbox is resolved by authenticated server conversations.')
@@ -52,6 +55,21 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
   List<ChatConversation> _chats = [];
   Future<void>? _inFlight;
   bool _initialFetchScheduled = false;
+  bool _openedInitial = false;
+
+  void _openRequestedConversation(List<ChatConversation> list) {
+    final id = widget.initialConversationId;
+    if (_openedInitial || id == null || id <= 0 || !mounted) return;
+    for (final chat in list) {
+      if (chat.id == id.toString() && chat.contractId > 0) {
+        _openedInitial = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_openConversation(chat));
+        });
+        break;
+      }
+    }
+  }
   static const _inboxMaxAge = Duration(minutes: 3);
 
   @override
@@ -121,12 +139,19 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
     });
     if (local.isNotEmpty) {
       _watchRecentConversations(local);
+      _openRequestedConversation(local);
       if (kDebugMode) debugPrint('[TOTOTL][CHAT_V13][INBOX_FROM_DISK] '
           'conversations=${local.length}');
     }
     if (_isInboxVisible) {
       _initialFetchScheduled = true;
-      unawaited(_syncIfDue());
+      // A tapped push may target a newly created conversation missing from
+      // the last three-minute snapshot; reconcile once even if index is fresh.
+      if (widget.initialConversationId != null && !_openedInitial) {
+        unawaited(_refresh(force: true));
+      } else {
+        unawaited(_syncIfDue());
+      }
     }
   }
 
@@ -194,6 +219,7 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
       });
       _transientRetry?.cancel();
       _watchRecentConversations(list);
+      _openRequestedConversation(list);
     } catch (error) {
       if (!mounted) return;
       // Neither a 30s timeout nor 503/429 is an empty inbox. Retain local
@@ -361,7 +387,11 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
                     ]),
                     subtitle: Row(children: [
                       Expanded(child: Text(conversation.lastMessage.isEmpty
-                        ? _tr('Start a conversation') : conversation.lastMessage,
+                        ? _tr('Start a conversation') :
+                        (conversation.lastMessageEvent?.localized(
+                          conversation.lastMessage,
+                          language: AppLanguage.locale.value.languageCode) ??
+                        conversation.lastMessage),
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: AppColors.grey, fontSize: 11))),
                       if (conversation.unreadCount > 0) Container(

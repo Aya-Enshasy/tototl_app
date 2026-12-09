@@ -15,6 +15,9 @@ class SubscriptionEntitlementsController extends ChangeNotifier {
   SubscriptionEntitlementsModel? get entitlements =>
       _entitlements;
 
+  Map<String, Map<String, dynamic>> get usage =>
+      _entitlements?.usage ?? const {};
+
   SubscriptionLimitsModel get limits =>
       _entitlements?.limits ??
           const SubscriptionLimitsModel();

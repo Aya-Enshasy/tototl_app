@@ -25,6 +25,7 @@ class PilotJobController extends ChangeNotifier {
   int currentPage = 1;
   int lastPage = 1;
   int total = 0;
+  int hiddenByPlan = 0;
 
   bool get canLoadMore =>
       !isInitialLoading &&
@@ -153,6 +154,7 @@ class PilotJobController extends ChangeNotifier {
     currentPage = result.currentPage;
     lastPage = result.lastPage;
     total = result.total;
+    hiddenByPlan = result.hiddenByPlan;
   }
 
   void _clearError() {

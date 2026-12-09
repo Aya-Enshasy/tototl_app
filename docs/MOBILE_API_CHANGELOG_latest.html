@@ -1,0 +1,2261 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>توثيق واجهة TOTOTL INTGRX للتطبيق</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #f4f6f7;
+    --surface: #ffffff;
+    --surface-2: #ecf0f2;
+    --border: #dbe2e6;
+    --ink: #142330;
+    --ink-muted: #5a7078;
+    --accent: #b8711b;
+    --accent-soft: #f4e3cd;
+    --breaking: #a6402b;
+    --breaking-soft: #f7e3de;
+    --additive: #2c7a67;
+    --additive-soft: #dcefe9;
+    --info: #2c5f8a;
+    --info-soft: #dde9f2;
+    --shadow: 0 1px 2px rgba(20,35,48,.04), 0 8px 24px rgba(20,35,48,.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d161d;
+      --surface: #162430;
+      --surface-2: #1d2c38;
+      --border: #2b3c47;
+      --ink: #e8edf0;
+      --ink-muted: #93a7b1;
+      --accent: #e3a24f;
+      --accent-soft: #3a2c17;
+      --breaking: #e18770;
+      --breaking-soft: #3a2420;
+      --additive: #63c0a8;
+      --additive-soft: #1c332d;
+      --info: #7fb0da;
+      --info-soft: #1c2e3d;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d161d;
+    --surface: #162430;
+    --surface-2: #1d2c38;
+    --border: #2b3c47;
+    --ink: #e8edf0;
+    --ink-muted: #93a7b1;
+    --accent: #e3a24f;
+    --accent-soft: #3a2c17;
+    --breaking: #e18770;
+    --breaking-soft: #3a2420;
+    --additive: #63c0a8;
+    --additive-soft: #1c332d;
+    --info: #7fb0da;
+    --info-soft: #1c2e3d;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { direction: rtl; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { font-family: "El Messiri", "Tajawal", sans-serif; text-wrap: balance; margin: 0; }
+
+  .code, code, .path {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    unicode-bidi: isolate;
+    direction: ltr;
+  }
+
+  .wrap {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 0 20px 96px;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    border-bottom: 3px solid var(--accent);
+    padding: 40px 0 28px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-flex;
+    justify-content: flex-end;
+    width: 100%;
+    font-size: 12.5px;
+    letter-spacing: .08em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  h1.title { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
+  .dek { color: var(--ink-muted); font-size: 16.5px; max-width: 62ch; }
+
+  /* ---------- Sections ---------- */
+  section { margin-top: 56px; }
+  .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .section-num {
+    font-family: "IBM Plex Mono", monospace;
+    direction: ltr; unicode-bidi: isolate;
+    color: var(--ink-muted);
+    font-size: 13px;
+  }
+  h2 { font-size: 22px; font-weight: 700; }
+  h3 { font-size: 16.5px; font-weight: 700; margin: 26px 0 10px; }
+  .section-sub { color: var(--ink-muted); font-size: 15px; margin: 8px 0 24px; max-width: 64ch; }
+
+  /* ---------- Flow steps ---------- */
+  .flow { list-style: none; margin: 0; padding: 0; counter-reset: flow; display: flex; flex-direction: column; gap: 2px; }
+  .flow li {
+    counter-increment: flow;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 14px 4px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .flow li:last-child { border-bottom: none; }
+  .flow li::before {
+    content: counter(flow);
+    font-family: "IBM Plex Mono", monospace;
+    flex: 0 0 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .flow .step-body { padding-top: 3px; }
+  .flow .step-title { font-weight: 700; font-size: 15px; }
+  .flow .step-note { color: var(--ink-muted); font-size: 14px; margin-top: 2px; }
+  .who {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    padding: 2px 9px;
+    border-radius: 100px;
+    margin-inline-start: 8px;
+    display: inline-block;
+  }
+  .who.pilot { color: var(--additive); background: var(--additive-soft); }
+  .who.company { color: var(--accent); background: var(--accent-soft); }
+  .who.system { color: var(--info); background: var(--info-soft); }
+  .who.admin { color: var(--breaking); background: var(--breaking-soft); }
+
+  /* ---------- Resource group ---------- */
+  .group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .group-title {
+    padding: 14px 18px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .role-tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 11px 18px; border-top: 1px solid var(--border); font-size: 14.5px; vertical-align: top; text-align: start; }
+  tr:first-child td, thead th { border-top: none; }
+  thead th { background: var(--surface-2); font-weight: 700; font-size: 13.5px; color: var(--ink-muted); }
+  .method {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    display: inline-block;
+    direction: ltr;
+  }
+  .m-get { color: var(--additive); background: var(--additive-soft); }
+  .m-post { color: var(--accent); background: var(--accent-soft); }
+  .m-patch { color: #6b5bd6; background: #e9e5fb; }
+  .m-put { color: #6b5bd6; background: #e9e5fb; }
+  .m-delete { color: var(--breaking); background: var(--breaking-soft); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .m-patch, :root:not([data-theme="light"]) .m-put { color: #b3a6ff; background: #2a2350; }
+  }
+  :root[data-theme="dark"] .m-patch, :root[data-theme="dark"] .m-put { color: #b3a6ff; background: #2a2350; }
+
+  .who-chip {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 100px;
+    margin-inline-end: 6px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  td.path-cell { width: 50%; }
+  td.note-cell { color: var(--ink-muted); }
+  .overflow-x { overflow-x: auto; }
+
+  /* ---------- Info / decision cards ---------- */
+  .change-card {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border-inline-start: 4px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .change-card.info { border-inline-start-color: var(--info); }
+  .change-card.breaking { border-inline-start-color: var(--breaking); }
+  .change-card.additive { border-inline-start-color: var(--additive); }
+  .change-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+  .badge.info { color: var(--info); background: var(--info-soft); }
+  .badge.breaking { color: var(--breaking); background: var(--breaking-soft); }
+  .badge.additive { color: var(--additive); background: var(--additive-soft); }
+  .change-title { font-weight: 700; font-size: 15.5px; }
+  .change-card p { margin: 6px 0 0; font-size: 14.5px; color: var(--ink); }
+  .change-card ul { margin: 8px 0 0; padding-inline-start: 22px; font-size: 14.5px; }
+  .change-card li { margin-bottom: 4px; }
+  .change-card .code-block,
+  .code-block {
+    margin-top: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+    overflow-x: auto;
+    white-space: pre;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    line-height: 1.6;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 72px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-muted);
+    font-size: 13.5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  footer .sig { font-family: "IBM Plex Mono", monospace; direction: ltr; unicode-bidi: isolate; }
+</style>
+
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="eyebrow">TOTOTL INTGRX — BACKEND / API</div>
+    <h1 class="title">توثيق واجهة TOTOTL INTGRX للتطبيق</h1>
+    <p class="dek">
+      كل شي تغيّر بالـ API، من أول مرة لحد الآن، بالترتيب. الأقسام(<span class="code">00</span>) لحد
+      (<span class="code">08</span>) هي المرحلة الأولى — تدفّق تمويل العقد والاشتراكات.
+      والأقسام(<span class="code">09</span>) فما بعد هي المراحل الأخيرة: رصيد الطيار وطرق السحب، وواجهة
+      الأدمن للمال.
+    </p>
+    <p class="dek" style="margin-top:12px">
+      الملف بيتحدّث باستمرار وما بنمسح منه شي: كل قسم جديد بيتضاف <strong>تحت</strong> الأقسام
+      القديمة، فتقرأ من فوق لتحت وتشوف شو صار/imتى.
+    </p>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">00</span>
+      <h2>قبل أي شي — تعديلات على ردود موجودة</h2>
+    </div>
+    <p class="section-sub">هاي أهم إشي بالصفحة. باقي المرحلة كله مسارات جديدة ما بتأثر على شي قديم، بس هدول الثلاثة بيلمسوا ردود التطبيق بيستهلكها حالياً.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير سلوك</span><span class="change-title">تمويل العقد صار يحتاج عرض سعر قبله</span></div>
+      <p><span class="path">POST /company/contracts/{id}/fund</span> بترفض بـ <span class="code">422</span> إذا ما كان في عرض سعر صالح للعقد. اطلب <span class="path">POST /company/contracts/{id}/quote</span> ومرّر <span class="code">quote_reference</span> الي رجع معاك.</p>
+      <p style="margin-top:8px">السبب: الشركة لازم تشوف تفصيل المبلغ <strong>قبل</strong> ينخصم، مش بعدين.</p>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير سلوك</span><span class="change-title">العقد الممول ما بيصير <span class="code">active</span> فوراً</span></div>
+      <p>العقد بضل <span class="code">accepted</span> لحد ما مزوّد الدفع يأكّد العملية. اقرأ <span class="code">data.payment.confirmation</span> واستطلع حالة المحاولة — لا تفترض <span class="code">active</span> من الرد.</p>
+      <p style="margin-top:8px">السبب: الدفع مش متزامن. المتصفح بيكمل عملية الدفع، والمنصّة بتعرف النتيجة من <span class="code">webhook</span> موقّع من المزوّد — مش من كلام التطبيق.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">إضافة</span><span class="change-title">حركة الفلوس نفسها صارت ظاهرة على <span class="code">GET /payments/{payment}</span></span></div>
+      <p>قبل كانت الرد بيحمل <span class="code">status</span> بس. هلأ بيرجع كمان أربعة أرقام — وهي الي بتفرّق بين "استُرجع مبلغ 200$" و"انحجز مبلغ 200$" اللي شكلهم واحد على الشاشة.</p>
+      <div class="code-block">"released_amount":     "600.00",  // خرج من الـ escrow للطار
+"refunded_amount":    "250.00",  // رجع للشركة من الـ escrow
+"clawed_back_amount":  "0.00",  // استُرجع من الطار بعد ما استلم
+"escrow_balance":     "150.00"  // لسا محجوز: amount − released − refunded</div>
+      <p style="margin-top:12px"><strong>الأربعة ظاهرة للطرفين.</strong> إخفاء الطار بيخص المزوّد — مين عالج ورقم المرجع وليش فشل — مش المبالغ، لأنها الأرقام الي بيختلفوا عليها.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>تدفّق تمويل العقد</h2>
+    </div>
+    <p class="section-sub">خطوتين، عن قصد. الشركة بتاخد <strong>عرض سعر</strong> بتشوف فيه كل مكوّنات المبلغ؛ وبعدها بس بيخصم نفس الرقم بالضبط. دمجهم بنداء واحد معناه تخصم مبلغ الشركة ما شافته.</p>
+
+    <ol class="flow">
+      <li>
+        <div class="step-body">
+          <span class="step-title">اطلب عرض السعر <span class="who company">Company</span></span>
+          <div class="step-note"><span class="path">POST /api/v1/company/contracts/{contract}/quote</span> — един إشي العميل بيختاره هو طريقة الدفع، لأنها بتغيّر التكلفة فعلاً.</div>
+          <div class="code-block">// الطلب
+{ "payment_method": "card" }
+
+// الرد
+{
+  "quote_reference": "b37a00e3-d1c5-455a-b8f2-d800ce4cf794",
+  "currency": "USD",
+  "contract_amount": "1200.00",
+  "base_company_platform_fee": { "rate": "0.0500", "amount": "60.00" },
+  "payment_cost_recovery":      { "rate": "0.0200", "amount": "24.00" },
+  "fixed_fee_amount": "0.00",
+  "total_company_collection_fee": "84.00",
+  "total_payable_amount": "1284.00",
+  "payment_method": "card",
+  "provider": "stripe",
+  "fee_policy_version": 1,
+  "expires_at": "2026-11-16T09:30:00+00:00"
+}</div>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title">ابدأ التحصيل <span class="who company">Company</span></span>
+          <div class="step-note"><span class="path">POST /api/v1/company/contracts/{contract}/fund</span> — المبلغ بيتقرأ من العرض المخزّن، مش من الطلب. العميل ما بيقدر يأثر على الرقم.</div>
+          <div class="code-block">// الطلب
+{ "quote_reference": "b37a00e3-d1c5-455a-b8f2-d800ce4cf794" }
+
+// الرد — العقد، ومعاه المحاولة
+{
+  "id": 9, "status": "accepted",          // ← لسه accepted
+  "payments": [],
+  "payment": {
+    "id": 7,                              // ← استطلع بهذا الـ id
+    "attempt_reference": "d2f87f26-64ea-476b-8545-5c4acfd87ec6",
+    "status": "pending",
+    "amount": "1284.00",
+    "currency": "USD",
+    "provider": "stripe",
+    "payment_method": "card",
+    "client_action": {
+      "type": "confirm_payment_intent",
+      "token": "pi_3UciaJABOPGreA0E1WW1iFwE_secret_...",
+      "publishable_key": "pk_test_...",
+      "payment_intent_id": "pi_3UciaJABOPGreA0E1WW1iFwE"
+    },
+    "quote": { ...نفس التفصيل... },
+    "confirmation": "Awaiting provider confirmation. Completing the payment form does not confirm the payment."
+  }
+}</div>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title">أكّد الدفع عند Stripe <span class="who pilot">Client</span></span>
+          <div class="step-note">التطبيق بيعرض نموذج الكارت من <span class="code">client_action</span>. ما في حاجة ثانية — مفتاح النشر جوّا الرد.</div>
+          <div class="code-block">// Flutter
+final intent = await Stripe.instance.confirmPayment(
+  clientSecret: action['token'],
+  paymentMethodParams: const PaymentMethodParams.card(),
+);</div>
+          <div class="step-note" style="margin-top:8px"><strong>التطبيق ما يجوز</strong> يعتبر نموذج الكارت الناجح نجاحاً للدفع. المنصّة بتعرف النتيجة من callback موقّع. الكارت الي طلب 3-D Secure بيرجع <span class="code">requires_action</span> — العميل بيكمل التوثيق، والـ callback لسا هو الي بيحسم.</div>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title">استطلع لحد ما المزوّد يتكلم <span class="who company">Client</span></span>
+          <div class="step-note"><span class="path">GET /api/v1/company/contracts/{contract}/collect/{attempt_id}</span></div>
+          <div class="code-block">{ "attempt_reference": "d2f87f26-...", "status": "succeeded",
+  "amount": "1284.00", "currency": "USD", "provider": "stripe",
+  "confirmation": "Confirmed by webhook" }</div>
+          <div class="step-note" style="margin-top:8px">استطلع كل ثانيتين تلاتة لثواني وبعدين وقّف — شاشة العقد كمان بتتحدّث. لمّا المحاولة تصير <span class="code">succeeded</span>، العقد يصير <span class="code">active</span> والطار اتبلّغ.</div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">بديل</span><span class="change-title">صفحة المزوّد نفسه — لو تعذّر تدمج Stripe SDK</span></div>
+      <p>نفس التدفّق بيصير على صفحة المزوّد. مرّر <span class="code">method</span> والتطبيق بيبعت الشركة هناك:</p>
+      <div class="code-block">POST /api/v1/company/contracts/{contract}/fund
+{ "quote_reference": "...", "method": "redirect" }</div>
+      <p style="margin-top:12px">الرد بيرجع <span class="code">client_action</span> من نوع <span class="code">redirect</span> و<span class="code">token</span> فيه هو الـ URL. المبلغ وتأكيد المزوّد متطابقين بكلا الحالتين — بيتغيّر بس مكان نموذج الكارت.</p>
+      <p style="margin-top:8px"><strong>انتبه:</strong> المزوّد بيرجع الشركة لصفحة <span class="code">/payments/return</span> أو <span class="code">/payments/cancel</span> — وهي صفحات المنصّة، مش بتطبيقك. التطبيق بيعرف العملية تمام من استطلاع المحاولة.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>دورة حياة العقد</h2>
+    </div>
+    <p class="section-sub">التمويل هو الحركة الي بتحرّك الفلوس. باقي الدورة الطيار والشركة بينفّذوا. كل انتقال تحت مسار لحاله، وكل تغيير حالة بينتسجّل.</p>
+
+    <div class="overflow-x">
+      <div class="group">
+        <table>
+          <thead><tr><th style="width:46%">المسار</th><th style="width:12%">مين</th><th>شو بيعمل</th></tr></thead>
+          <tbody>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/job-postings/{j}/applicants/{a}/contract</span></td><td class="note-cell">شركة</td><td class="note-cell">بتعمل العقد من طلب مقبول. بيبدأ <span class="code">pending</span>.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/contracts/{c}/accept</span></td><td class="note-cell">طار</td><td class="note-cell">الطار بيوقّع. وبيثبّت لقطة الرسوم الي بيتسعّر منها العقد.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/contracts/{c}/reject</span></td><td class="note-cell">طار</td><td class="note-cell">الطار بيترفض.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/quote</span></td><td class="note-cell">شركة</td><td class="note-cell">شوف فوق.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/fund</span></td><td class="note-cell">شركة</td><td class="note-cell">شوف فوق.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/contracts/{c}/start-work</span></td><td class="note-cell">طار</td><td class="note-cell">الشغل بيبدأ. لازم العقد ممول.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/contracts/{c}/submissions</span></td><td class="note-cell">طار</td><td class="note-cell">الطار بيسلّم مخرَج شغل.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/submissions/{s}/approve</span></td><td class="note-cell">شركة</td><td class="note-cell">الشركة بتوافق على الجولة. بيكمل العقد وبيبدأ عدّاد التحرير.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/submissions/{s}/request-revision</span></td><td class="note-cell">شركة</td><td class="note-cell">بتطلب جولة تانية.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/cancel</span></td><td class="note-cell">شركة</td><td class="note-cell">إلغاء قبل ما الشغل يبدأ. الفلوس بتتم <strong>محجوزة</strong> لقرار مسجّل — شوف القسم(<span class="code">05</span>).</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/company/contracts/{c}/terminate</span></td><td class="note-cell">شركة</td><td class="note-cell">إنهاء أثناء الشغل. نفس الحجز.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/contracts/{c}/reviews</span></td><td class="note-cell">الطرفين</td><td class="note-cell">تقييم واحد لكل اتجاه.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>الاشتراكات</h2>
+    </div>
+    <p class="section-sub">الخطة المجانية بتُشترك فيها على طول والاشتراك بيرجع حالاً. الخطة المدفوعة <strong>مش متزامنة</strong>: المزوّد بياخد الدفعة الأولى على صفحته، والاشتراك ما بيوجد لحد ما العميل يخلّص — ومافي شي بينعمل محلياً قبل هيك. الاشتراك الحالي <em>مش</em> بيُلغى بنداء الاشتراك؛ بيُلغى لمّا الاشتراك الجديد يبدا فعلاً، فالعميل الي بيتراجع عن الدفع بيضل على خطته.</p>
+
+    <div class="overflow-x">
+      <div class="group">
+        <table>
+          <thead><tr><th style="width:42%">المسار</th><th>شو بيعمل</th></tr></thead>
+          <tbody>
+            <tr><td class="path-cell"><span class="method m-get">GET</span> <span class="path">/subscription-plans</span></td><td class="note-cell">الخطط المتاحة. الخطة المجانية إلها <span class="code">price: "0.00"</span>.</td></tr>
+            <tr><td class="path-cell"><span class="method m-get">GET</span> <span class="path">/subscription</span></td><td class="note-cell">الاشتراك الي بيحكم هذا الحساب هلأ، أو <span class="code">null</span>.</td></tr>
+            <tr><td class="path-cell"><span class="method m-get">GET</span> <span class="path">/subscription/entitlements</span></td><td class="note-cell"><strong>اقرأ الحدود من هون، مش من الخطة.</strong> هاد الي نافذ فعلاً — وإذا ما في اشتراك بيرجع حدود الطبقة المجانية، وهي بالضبط الحالة الي بتهّمك فيها.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions</span></td><td class="note-cell">اشتراك. الخطة المدفوعة بترجع <span class="code">client_action</span> (نوعه <span class="code">redirect</span>) و<span class="code">subscription: null</span>.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/{s}/pause</span></td><td class="note-cell">بيوقف الفوترة، بيخلّي الاشتراك واقف. قابل للاستئناف.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/{s}/resume</span></td><td class="note-cell">بيستأنف اشتراك موقوف.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/{s}/cancel</span></td><td class="note-cell">إلغاء. بيوقف بنهاية الفترة المدفوعة بالافتراضي؛ و<span class="code">?immediately=1</span> بطلب استرجاع بدالها. <strong>تعديل بعدها — شوف القسم 17: البارامتر <span class="code">?immediately=1</span> انحذف، والإلغاء صار طلب عدم تجديد فقط.</strong></td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/{s}/renew</span></td><td class="note-cell">تجديد اشتراك انتهى.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/{s}/change-plan</span></td><td class="note-cell">تغيير خطة. الفرق بيتسوّى، فالعميل الي بينتقل من شهري لسنوي ما بيخسر الشهر الي دفع فيه.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/subscriptions/portal</span></td><td class="note-cell">صفحة المزوّد الذاتية — مكان تغيير الكارت وقراءة الفواتير. التطبيق بيفتح الـ URL الي في <span class="code">client_action.token</span>.</td></tr>
+            <tr><td class="path-cell"><span class="method m-get">GET</span> <span class="path">/subscription-payments</span></td><td class="note-cell">كل المدفوعات الي عملها الحساب.</td></tr>
+            <tr><td class="path-cell"><span class="method m-get">GET</span> <span class="path">/subscription-payments/{p}/invoice</span></td><td class="note-cell">الفاتورة: <span class="code">url</span> لقراءتها، و<span class="code">download_url</span> للـ PDF.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">حالات الاشتراك</span><span class="change-title">شو تعني كل حالة للتطبيق</span></div>
+      <div class="overflow-x">
+        <table style="margin-top:4px">
+          <thead><tr><th style="width:22%">الحالة</th><th>شو معناها للتطبيق</th></tr></thead>
+          <tbody>
+            <tr><td><span class="code">active</span></td><td class="note-cell">شغّال. حدود الخطة نافذة.</td></tr>
+            <tr><td><span class="code">past_due</span></td><td class="note-cell"><strong>لسه شغّال.</strong> فشلت دفعة والمزوّد بيعيد المحاولة. الحدود لسه نافذة — ما تقفل المستخدم من أول فاتورة فاشلة.</td></tr>
+            <tr><td><span class="code">expired</span></td><td class="note-cell">خلصت الفترة. حدود الطبقة المجانية نافذة.</td></tr>
+            <tr><td><span class="code">cancelled</span></td><td class="note-cell">خلص. حدود الطبقة المجانية نافذة.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>إنشاء الحساب</h2>
+    </div>
+    <p class="section-sub">ما تغيّر — مسارات التسجيل ما انمسّت. الطرفين بينسجّلوا بنداء واحد، والنموذج متعدد الخطوات بيجمع كل شي عند العميل.</p>
+
+    <div class="overflow-x">
+      <div class="group">
+        <table>
+          <thead><tr><th style="width:42%">المسار</th><th>ملاحظات</th></tr></thead>
+          <tbody>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/auth/register/company</span></td><td class="note-cell">اسم المستخدم <strong>إجباري</strong> للشركة.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/auth/register/pilot</span></td><td class="note-cell">اسم المستخدم اختياري — بيتولّد لو ما بعت.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/auth/login</span></td><td class="note-cell">يقبل إيميل <em>أو</em> اسم مستخدم. بيرجع توكن Sanctum.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/fcm-token/refresh</span></td><td class="note-cell">تبديل توكن الدفع.</td></tr>
+            <tr><td class="path-cell"><span class="method m-post">POST</span> <span class="path">/legal-identity</span></td><td class="note-cell">توثيق الهوية القانونية للطرف. الأدمن بيأكّدها.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">إشي لازم تعرفه</span><span class="change-title">فحص الهوية القانونية على التوقيع مطفي هلأ</span></div>
+      <p>عقد بينوقّعه طرف هوويته ما أكّدت بعد. الهوية لسا بتتسجّل ولسا الأدمن بيأكّدها؛ بس ما بتمنع التوقيع لسه. التطبيق يضل يجمعها.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <h2>الإلغاء والاسترجاع</h2>
+    </div>
+    <p class="section-sub">إلغاء عقد ما بيحرّك فلوس. الفلوس بتتم <strong>محجوزة</strong> لحد ما يتسجّل قرار، لأن الجواب الصح بيعتمد على قد إيش وصل الشغل ومن المسؤول.</p>
+    <ul>
+      <li>لما القواعد تحسم النتيجة لحالها، التسوية بتشتغل تلقائياً.</li>
+      <li>لما ما تحسم، الحالة بتستنى الأدمن، والطرفين بيتبلّغوا.</li>
+    </ul>
+    <p>من ناحية التطبيق ما في إشي بيتغيّر: نداء الإلغاء بينجح، العقد بيصير <span class="code">cancelled</span>، وحالة الدفعة ظاهرة على <span class="path">GET /payments/{payment}</span> وهي بتتسوّى.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير سلوك</span><span class="change-title">الاسترجاع الكامل على عقد لسه شغال صار مرفوض</span></div>
+      <p>كان مسموح، وكانت النتيجة: الشركة بترجع فلوسها كاملة، والعقد بضل <span class="code">active</span>، والطار بيكمّل شغله، ولما يسلّم بياخد <strong>صفر</strong> — من غير ما حدا يبلّغه. لأن تحرير رصيد صفري مش خطأ، هو دفع بصفر.</p>
+      <p style="margin-top:8px">هلأ الاسترجاع بيرجع <span class="code">422</span>، والرسالة بتقول شو تعمل: ألغِ أو أنهِ العقد، أو سوّيه بقرار مسجّل. الاسترجاع الجزئي لسا مسموح — يعني الفلوس المتبقّية كافية.</p>
+      <p style="margin-top:8px"><strong>الفايدة للعميل:</strong> ما في حدا بيشتغل ولا بيستلم حدا مالاً ما بياخده منه.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <h2>أكواد الأخطاء</h2>
+    </div>
+    <p class="section-sub">كل رفض العميل بيتصرّف عليه بيحمل كود ثابت جوّا <span class="code">errors.error_code</span>. النص الي بالرسالة بيتغيّر؛ الكود ما بيتغيّر.</p>
+
+    <div class="overflow-x">
+      <div class="group">
+        <table>
+          <thead><tr><th style="width:40%">الكود</th><th>إيمتى</th></tr></thead>
+          <tbody>
+            <tr><td><span class="code">SUBSCRIPTION_LIMIT_REACHED</span></td><td class="note-cell">الحساب وصل لحد خطته.</td></tr>
+            <tr><td><span class="code">SUBSCRIPTION_FEATURE_UNAVAILABLE</span></td><td class="note-cell">الميزة مش بخطة الحساب.</td></tr>
+            <tr><td><span class="code">ACCOUNT_NOT_VERIFIED</span></td><td class="note-cell">الحساب لسا قيد المراجعة.</td></tr>
+            <tr><td><span class="code">INVALID_STATUS_TRANSITION</span></td><td class="note-cell">الحركة مش مسموحة من الحالة الحالية — مثلاً تمويل عقد مش <span class="code">accepted</span>.</td></tr>
+            <tr><td><span class="code">LEGAL_IDENTITY_NOT_VERIFIED</span></td><td class="note-cell">محجوز. البوابة مطفيّة هلأ، فما بتُرفع.</td></tr>
+            <tr><td><span class="code">PAYMENT_PROVIDER_UNAVAILABLE</span></td><td class="note-cell">ما في طريقة لتحريك الدفعة عند مزوّدها — ما في محوّل مسجّل للمزوّد الي خدها.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="section-sub" style="margin-top:10px">فشل التحقق بيرجع <span class="code">422</span> مع خريطة <span class="code">field → [messages]</span> جوّا <span class="code">errors</span>. عرض السعر الناقص، مثلاً، بيوصل <span class="code">errors.quote_reference</span>.</p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <h2>أمثلة عملية</h2>
+    </div>
+
+    <h3>عرض سعر وتمويل عقد</h3>
+    <div class="code-block">BASE=https://tototl.test/api/v1
+TOKEN='YOUR_COMPANY_TOKEN'
+CONTRACT=9
+
+# 1 · quote
+QUOTE=$(curl -s -X POST "$BASE/company/contracts/$CONTRACT/quote" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"payment_method":"card"}' | jq -r '.data.quote_reference')
+echo "$QUOTE"
+
+# 2 · fund
+curl -s -X POST "$BASE/company/contracts/$CONTRACT/fund" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"quote_reference\":\"$QUOTE\"}" | jq '.data.payment'
+
+# 3 · poll (the id is in data.payment.id)
+curl -s "$BASE/company/contracts/$CONTRACT/collect/7" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data.status'</div>
+
+    <h3>اشتراك وبعدين اقرأ الحدود</h3>
+    <div class="code-block"># a free plan
+curl -s -X POST "$BASE/subscriptions" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"subscription_plan_id":1}' | jq '{id, status, plan: .data.plan.name}'
+
+# what is actually in force
+curl -s "$BASE/subscription/entitlements" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data'
+
+# pause / resume / cancel
+curl -s -X POST "$BASE/subscriptions/2/pause"   -H "Authorization: Bearer $TOKEN"
+curl -s -X POST "$BASE/subscriptions/2/resume"  -H "Authorization: Bearer $TOKEN"
+curl -s -X POST "$BASE/subscriptions/2/cancel"  -H "Authorization: Bearer $TOKEN"
+
+# the provider's own page for the card and the invoices
+curl -s -X POST "$BASE/subscriptions/portal" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data.client_action.token'</div>
+
+    <h3>فاتورة</h3>
+    <div class="code-block">curl -s "$BASE/subscription-payments/4/invoice" \
+  -H "Authorization: Bearer $TOKEN" | jq '{url, download_url, amount, currency}'</div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">08</span>
+      <h2>ما لا يفعله التطبيق</h2>
+    </div>
+    <ul>
+      <li><strong>ما بيعلن أبداً إن دفعة نجحت.</strong> المزوّد بيقرر، والمنصّة بتعرف من callback موقّع.</li>
+      <li><strong>ما بيخزّن رقم كارت أبداً.</strong> الكارت عايش عند المزوّد، وصفحة المزوّد هي مكان تغييره.</li>
+      <li><strong>ما بيعمل استرجاع من طلب عميل.</strong> الاسترجاع قرار مسجّل — قرار الأدمن، لمّا القواعد ما تحسمه لحالها.</li>
+    </ul>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ما تحت هذا الخط إضافات المراحل الأخيرة — 2026-11-19 وما بعدها
+       ══════════════════════════════════════════════════════════════ -->
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">09</span>
+      <h2>رصيد الطيار وطلب السحب</h2>
+    </div>
+    <p class="section-sub">جديد. الـ <span class="code">escrow</span> يعني مصاري <strong>الشركة</strong> وهي محجوزة لعقد معيّن. ولما تتصفّر الفلوس من عقد، حصّتك <strong>بتنزل على رصيدك</strong> — رصيد باسمك إنت، مش مربوط بعقد واحد، وتقدر تطلب سحبها.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">الطيار صار عنده رصيد، وبيتقرأ من هنا</span></div>
+      <p>قبل ما كان الـ <span class="code">escrow</span> بيقفل وينتهي — وما كان في "مستحقاتك" كمفهوم. هلأ في <strong>رصيد</strong> باسمك على مستوى الطيار، و<span class="code">available</span> هو الرقم الي بيحدد كم بيقدر يطلب سحب.</p>
+      <div class="code-block">GET /api/v1/pilot/wallet
+
+"data": {
+  "currency": "USD",
+  "balance": "500.00",         // كل إشي المنصّة بت owes للطار
+  "reserved_amount": "300.00", // محجوز لطلبات سحب قيد الانتظار
+  "available": "200.00"        // الي بيقدر يطلبه هلأ
+}</div>
+      <ul>
+        <li><span class="code">available = balance − reserved_amount</span>. اللي محجوز لطلب سحب ما بيقدر يطلبه مرتين.</li>
+        <li>الرصيد <strong>ما بينزل تحت صفر أبداً</strong>. فإذا طلبت أكثر من المتاح، بترجع <span class="code">422</span> على <span class="code">amount</span>.</li>
+        <li>كل المبالغ <strong>نصوص</strong> بمنزلتين عشريتين — زي باقي الـ API.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">سجلّ الرصيد — كل حركة وشو صار بعدها</span></div>
+      <p><span class="path">GET /api/v1/pilot/wallet/transactions</span> — كل حركة دخلت أو طلعت من رصيدك، والرصيد بعد كل وحدة. لو حسّيت إن المبلغ اتحسب غلط، هون بترى.</p>
+      <div class="code-block">"data": {
+  "currency": "USD",
+  "balance": "500.00",
+  "available": "500.00",
+  "transactions": [
+    {
+      "id": 14,
+      "type": "escrow_release",   // من أي نوع دخل الرصيد
+      "amount": "450.00",         // دائماً موجب — النوع بيحدد الاتجاه
+      "balance_after": "450.00",
+      "contract_id": 13,
+      "payment_id": 7,
+      "metadata": { "gross_released": "500.00", "commission": "50.00" },
+      "created_at": "2026-11-19T14:02:11.000000Z"
+    }
+  ]
+}</div>
+      <p style="margin-top:12px"><strong>أنواع الحركات:</strong></p>
+      <div class="overflow-x">
+        <table>
+          <thead><tr><th style="width:34%">النوع</th><th>شو يعني</th></tr></thead>
+          <tbody>
+            <tr><td><span class="code">escrow_release</span></td><td class="note-cell">حصّة الطار من عقد اتحرّر. <strong>صافي</strong> — بعد ما نُزعت عمولة المنصّة.</td></tr>
+            <tr><td><span class="code">withdrawal</span></td><td class="note-cell">فلوس انصرفت للطار — تسجّل لمّا الأدمن يسجّل إنه دفع.</td></tr>
+            <tr><td><span class="code">withdrawal_reversal</span></td><td class="note-cell">دفعة ارتدّت ورجعت للرصيد.</td></tr>
+            <tr><td><span class="code">clawback</span></td><td class="note-cell">فلوس استُرجعت من الطار بعد ما استلمها.</td></tr>
+            <tr><td><span class="code">adjustment</span></td><td class="note-cell">تصحيح يدوي من الأدمن.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">طرق السحب الي تقدر تستخدمها — مفلترة عليك</span></div>
+      <p><span class="path">GET /api/v1/pilot/wallet/withdrawal-methods</span> — الطرق المتاحة <strong>لك أنت</strong>: بالبلد الي أنت فيه، وبعملة رصيدك، وبالمبلغ الي بدك تسحبه. طرق ما بتناسبك ما بتظهر.</p>
+      <div class="code-block">GET /api/v1/pilot/wallet/withdrawal-methods?amount=500
+
+"data": [
+  {
+    "id": 6,
+    "type": "bank_transfer",
+    "name": "Bank transfer — United States",
+    "description": "A transfer to a US bank account...",
+    "country_code": "US",
+    "currency": "USD",
+    "is_global": false,
+    "fields": {                        // ← مخطط الحقول — شو لازم تعبّي
+      "account_holder": {
+        "label": "Name on the account",
+        "type": "text",
+        "rules": ["required", "string", "max:255"],
+        "placeholder": null,
+        "help": null
+      },
+      "account_number": {
+        "label": "Account number",
+        "type": "text",
+        "rules": ["required", "string", "max:34"],
+        "placeholder": null,
+        "help": null
+      },
+      "routing_number": {
+        "label": "Routing number (ABA)",
+        "type": "text",
+        "rules": ["required", "string", "size:9"],
+        "placeholder": null,
+        "help": null
+      },
+      "bank_name": {
+        "label": "Bank name",
+        "type": "text",
+        "rules": ["nullable", "string", "max:255"],
+        "placeholder": null,
+        "help": null
+      }
+    },
+    "min_amount": null,
+    "max_amount": null,
+    "estimated_fee": "0.00",
+    "estimated_days": 2
+  }
+]</div>
+      <p style="margin-top:12px"><strong>انتبه:</strong> حقل <span class="code">fields</span> هو <strong>مخطط</strong>، مش قيم — هو بيقوللك التطبيق شو لازم يعرض ووشو يرسل. مفاتيحه هي أسماء الحقول الي بتبعتها في <span class="code">destination</span>.</p>
+      <ul>
+        <li><span class="code">rules</span> هي قواعد تحقق جاهزة. التطبيق يقدر يعرض الخطأ على طول، بس السيرفر هو الي بيطبّقها.</li>
+        <li><span class="code">country_code: null</span> مع <span class="code">is_global: true</span> = الطريقة لكل البلدان.</li>
+        <li>الطريقة الخاصة ببلدك بتيجي <strong>قبل</strong> الطريقة العالمية الي عندك.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">حفظ وجهة الدفع مرة واحدة</span></div>
+      <p>اكتب رقم الحساب مرة، وبيستعمل مع كل طلب سحب.غير كده كل طلب = احتمال خطأ.</p>
+      <div class="code-block">POST /api/v1/pilot/payout-accounts
+{
+  "withdrawal_method_id": 6,
+  "label": "My checking account",
+  "destination": {
+    "account_holder": "Yousef Barghouti",
+    "account_number": "000123456789",
+    "routing_number": "021000021",
+    "bank_name": "Example Bank"
+  }
+}
+
+// 201
+"data": {
+  "id": 3,
+  "label": "My checking account",
+  "is_default": true,
+  "is_complete": true,              // هل لسا مكتمل حسب مخطط الطريقة؟
+  "missing_fields": [],
+  "withdrawal_method": {
+    "id": 6,
+    "type": "bank_transfer",
+    "name": "Bank transfer — United States",
+    "country_code": "US",
+    "currency": "USD",
+    "fields": { ... نفس المخطط ... }
+  },
+  "created_at": "2026-11-19T14:05:00.000000Z"
+}</div>
+      <p style="margin-top:12px"><strong>الوجهة مش بترجع أبداً</strong> — لا للتطبيق ولا لقائمة الأدمن. هي مشفّرة عالقرص، وبتقرأها المنصّة بس لمّا يكون لازم. و<span class="code">is_complete</span> و<span class="code">missing_fields</span> بيقولولك إذا كان الحساب لسا مكتمل — يعني إذا غيّر الأدمن مخطط الطريقة، الحساب القديم بيطلع ناقص.</p>
+      <ul>
+        <li><span class="code">GET /api/v1/pilot/payout-accounts</span> — حساباتك المحفوظة.</li>
+        <li><span class="code">DELETE /api/v1/pilot/payout-accounts/{id}</span> — حذف. <strong>مرفوض</strong> إذا في طلب سحب لسا مستنّي بيستعمله.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">طلب سحب</span></div>
+      <p>الفلوس بتتم <strong>محجوزة فوراً</strong> من لحظة الطلب — مش لمّا يندفع. عشان ما يقدر نفس المبلغ يطلب مرتين.</p>
+      <div class="code-block">POST /api/v1/pilot/wallet/withdrawals
+{
+  "amount": 300,
+  "withdrawal_method_id": 6,
+  "payout_account_id": 3,        // أو ابعث destination مباشرة
+  "notes": "Any note you want on the request."
+}
+
+// 201
+"data": {
+  "id": 1,
+  "amount": "300.00",
+  "currency": "USD",
+  "withdrawal_method": { "id": 6, "type": "bank_transfer", "name": "Bank transfer — United States" },
+  "payout_account_id": 3,
+  "status": "requested",
+  "reference": null,
+  "notes": "Any note you want on the request.",
+  "processed_at": null,
+  "created_at": "2026-11-19T14:10:00.000000Z"
+}</div>
+      <p style="margin-top:12px"><strong>المعاملات:</strong></p>
+      <ul>
+        <li><span class="code">amount</span> — إجباري، أكبر من صفر، بمنزلتين عشريتين. بيتأكد إنه ما بيتجاوز <span class="code">available</span>.</li>
+        <li><span class="code">withdrawal_method_id</span> — إجباري. لازم يكون طريقة <strong>متاحة لك</strong>؛ لو لأ، بيرجع <span class="code">422</span> على هالحقل.</li>
+        <li><span class="code">payout_account_id</span> — اختياري. حساب محفوظ.</li>
+        <li><span class="code">destination</span> — اختياري لو مرّرت <span class="code">payout_account_id</span>. شكله <span class="code">{ اسم_الحقل: القيمة }</span>، والتحقق بيتم على <strong>مخطط الطريقة</strong>.</li>
+        <li><span class="code">notes</span> — اختياري، حد أقصى 2000 حرف.</li>
+      </ul>
+      <p style="margin-top:8px">و<code>GET /api/v1/pilot/wallet/withdrawals</code> بيرجع طلباتك، و<code>POST /api/v1/pilot/wallet/withdrawals/{id}/cancel</code> بيلغي طلبك ويرجّع الفلوس لمتاحك.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">ترتيب النداءات</span><span class="change-title">تسلسل الشاشة</span></div>
+      <ol class="flow" style="margin-top:10px">
+        <li><div class="step-body"><span class="step-title">اقرأ الرصيد <span class="who pilot">Client</span></span><div class="step-note"><span class="path">GET /pilot/wallet</span> — اعرض <span class="code">available</span>، مش <span class="code">balance</span>. الي بالرصيد الكلّي فيه طلبات مستنيّة.</div></div></li>
+        <li><div class="step-body"><span class="step-title">اعرض الطرق المتاحة <span class="who pilot">Client</span></span><div class="step-note"><span class="path">GET /pilot/wallet/withdrawal-methods</span> مع <span class="code">?amount=</span> — وابنِ النموذج من <span class="code">fields</span> مباشرة.</div></div></li>
+        <li><div class="step-body"><span class="step-title">اختار أو احفظ وجهة <span class="who pilot">Client</span></span><div class="step-note"><span class="path">GET /pilot/payout-accounts</span> للمحفوظات، و<code>POST</code> لحفظ وحدة جديدة.</div></div></li>
+        <li><div class="step-body"><span class="step-title">اطلب السحب <span class="who pilot">Client</span></span><div class="step-note"><span class="path">POST /pilot/wallet/withdrawals</span> — وبيطلع <code>201</code> مع حالة <code>requested</code>.</div></div></li>
+        <li><div class="step-body"><span class="step-title">تابع الحالة <span class="who pilot">Client</span></span><div class="step-note"><span class="path">GET /pilot/wallet/withdrawals</span> — الحالات بالترتيب: <code>requested</code> ← <code>approved</code> ← <code>paid</code>، أو <code>rejected</code> / <code>cancelled</code>.</div></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">10</span>
+      <h2>واجهة الأدمن للمال</h2>
+    </div>
+    <p class="section-sub">جديد. كان التسوية موجودة بالكامل في الكود بس ما كان لها API. هلأ الأدمن بيقدر يفتح نزاع، ويسجّل قرار، وينفّذه، ويشوف الدفتر — وكل حركة بتتسجّل بسطر بيقول <strong>مين</strong> قرر و<strong>ليش</strong>.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">التسجيل والتنفيذ منفصلان</span></div>
+      <p>تسجيل القرار <strong>مش</strong> بيحرّك فلوس. التنفيذ هو الي بيحرّك. وفصلهم مقصود: فيه فجوة بين الاتنين هي الي ممكن يطيح فيها تعطّل أو إعادة محاولة.</p>
+      <div class="code-block">// 1 · open a dispute — the funds stop, nothing moves
+POST /api/v1/admin/contracts/{contract}/dispute
+{ "reason": "The work delivered does not match the agreed scope." }
+
+// 2 · record the decision — the auditable document. Still no money moves.
+POST /api/v1/admin/contracts/{contract}/adjudications
+{
+  "reason": "mutual_after_work",
+  "decision": "Both parties agree the work was partly delivered.",
+  "pilot_entitlement": 600,
+  "dispositions": { "company_fee": "retained" }
+}
+
+// 3 · execute it — this is where the money moves
+POST /api/v1/admin/adjudications/{adjudication}/execute</div>
+      <p style="margin-top:12px"><strong>المعاملات:</strong></p>
+      <ul>
+        <li><span class="code">reason</span> — إجباري، من <span class="code">contract_completed</span> / <span class="code">company_cancelled_before_work</span> / <span class="code">pilot_cancelled_before_work</span> / <span class="code">company_cancelled_after_work</span> / <span class="code">pilot_breach_after_work</span> / <span class="code">mutual_after_work</span> / <span class="code">partial_refund</span> / <span class="code">dispute_unresolved</span>.</li>
+        <li><span class="code">decision</span> — إجباري، نص يشرح الأسانيد. قرار ما حدا بيقرأ سببو مش قابل للتدقيق.</li>
+        <li><span class="code">pilot_entitlement</span> — اختياري، نص بمنزلتين. حصّة الطار من الـ escrow.</li>
+        <li><span class="code">dispositions</span> — اختياري، <span class="code">{ component: disposition }</span>. <strong>بيقدر يحسم إشي المصفوفة تركته مفتوح، بس ما بيقدر يقلب واحد حسمته المصفوفة</strong> — المصفوفة هي القاعدة المعتمدة.</li>
+        <li><span class="code">supersedes</span> — اختياري، رقم القرار الي بتستبدله. من غير هاد، قرار ثانٍ لنفس الحالة مرفوض — "ما بنستبدل شي بصمت" لازم يكون مُنفَّذ مش مقصود.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">قراءة الدفعة والدفتر</span></div>
+      <p><span class="path">GET /api/v1/admin/payments/{payment}</span> بيرجع الدفعة بكل تفاصيلها ومعها <strong>الرصيدين جنب بعض</strong>: الي الأعمدة بتقوله، والي الـ ledger بيقوله. لما يختلفوا، الأدمن لازم يشوف الاثنين — مش بس الرقم الي بيثق فيه.</p>
+      <div class="code-block">"data": {
+  "id": 7,
+  "contract_id": 13,
+  "amount": "250.00",
+  "currency": "USD",
+  "status": "release_pending",
+  "funded_at": "2026-11-19T13:40:00.000000Z",
+  "eligible_release_at": "2026-11-26T13:40:00.000000Z",
+  "released_at": null,
+  "escrow_balance": "250.00",          // من الأعمدة
+  "ledger_escrow_balance": "250.00",   // من الـ ledger
+  "balances_agree": true,              // ← false معناها في تعارض
+  "released_amount": "0.00",
+  "refunded_amount": "0.00",
+  "clawed_back_amount": "0.00",
+  "company_fee_amount": "13.00",
+  "payment_cost_recovery_amount": "5.00",
+  "pilot_commission_amount": "25.00",
+  "company_total_amount": "268.00",
+  "fee_policy_version": 1,
+  "provider": "stripe",
+  "transaction_reference": "pi_3UciaJAB...",
+  "refund_reference": null,
+  "failure_reason": null,
+  "ledger": [
+    {
+      "id": 31,
+      "type": "escrow_funded",
+      "component": null,
+      "disposition": null,
+      "amount": "250.00",
+      "escrow_balance_after": "250.00",
+      "actor_id": null,
+      "provider_reference": "pi_3UciaJAB...",
+      "metadata": null,
+      "created_at": "2026-11-19T13:40:02.000000Z"
+    }
+  ]
+}</div>
+      <p style="margin-top:12px"><span class="path">GET /api/v1/admin/contracts/{contract}/ledger</span> بيرجع كل سطور دفتر العقد — عبر كل دفعاته، بالأقدم أول.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">استرجاع من الطار بعد ما استلم</span></div>
+      <p><span class="path">POST /api/v1/admin/payments/{payment}/clawback</span> — عملية مختلفة عن الاسترجاع العادي: الاسترجاع بيرجّع مصاري ما خرجت من الـ escrow، والـ clawback بيسحب من إيد الطار بعد ما استلمها.</p>
+      <div class="code-block">POST /api/v1/admin/payments/{payment}/clawback
+{ "amount": 250, "reason": "The work was never delivered, in breach of the contract." }</div>
+      <p style="margin-top:12px">مرفوض إذا الـ escrow لسا فيه فلوس (هداك استرجاع عادي مش clawback)، أو إذا المبلغ أكبر من الي انصرف للطار.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">إعدادات مزوّدي الدفع وسياسات الرسوم</span></div>
+      <p><span class="path">GET/POST /api/v1/admin/payment-providers</span> — كانو بيانات إدارية ما إلها إلا أمر على الـ console، وقاعدة البيانات في بيئة production كانت فاضية (وهاد سبب خطأ 500 على شاشة عرض السعر). هلأ إلها API.</p>
+      <ul>
+        <li><span class="code">credentials</span> تدخل و<strong>ما بترجع أبداً</strong>. الرد بيرجع <span class="code">credential_keys</span> — أسماء المفاتيح، مش قيمها.</li>
+        <li>صف لكل مزوّد ولكل capability ولكل بيئة. تعديل الإعدادات بيحفظها بالطريقة نفسها.</li>
+        <li><span class="path">/admin/fee-policies</span> — سياسات الرسوم. <strong>تنشأ inactive</strong>؛ التفعيل حركة منفصلة، عشان سياسة ناقصة ما تقدر تسعّر دفعة بمجرد حفظها.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">11</span>
+      <h2>طرق السحب — يديرها الأدمن</h2>
+    </div>
+    <p class="section-sub">طريقة السحب <strong>مش كود</strong>. هي: نوع (تحويل بنكي، PayPal، نقد، محفظة) + بلد + عملة + <strong>مجموعة حقول</strong> + حدود. والحقول هي السبب: التحويل البنكي بأمريكا بده routing number، وبمكسيك بده CLABE، وبألمانيا بده IBAN. لو هداك بالكود، كل بلد جديد = تعديل على قاعدة البيانات + نشر جديد.</p>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">كيف بيشتغل</span><span class="change-title">عالمي أو لبلد معيّن</span></div>
+      <ul>
+        <li><span class="code">country_code: null</span> = الطريقة لكل البلدان. <span class="code">is_global</span> بيقولك هيك ولا لأ.</li>
+        <li>الطريقة الخاصة ببلد الطيار بتيجي <strong>قبل</strong> العالمية الي عنده.</li>
+        <li>البلد بيتطابق من <span class="code">current_country</span> الي الطار كتبه — المنصّة بتحوّل النص (<span class="code">"United States"</span>) لكود (<span class="code">"US"</span>).</li>
+        <li>الطريقة الي ما بلد الطار أو عملة رصيده — <strong>ما بتظهر له</strong>. طريقة ما بتناسبه أسوأ من عدمها: الطار بيملا فورم وبيعرف من عند الأدمن.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">نموذج طريقة سحب</span></div>
+      <p>الأدمن بيحفظ الطريقة بمخطط حقولها، والتطبيق بيقرا المخطط ويبني النموذج منه.</p>
+      <div class="code-block">POST /api/v1/admin/withdrawal-methods
+{
+  "type": "bank_transfer",
+  "name": "Bank transfer — United States",
+  "description": "A transfer to a US bank account. The routing number is the nine-digit ABA code.",
+  "country_code": "US",
+  "currency": "USD",
+  "fields": {
+    "account_holder": {
+      "label": "Name on the account",
+      "type": "text",
+      "rules": ["required", "string", "max:255"],
+      "placeholder": "As it appears on the bank record"
+    },
+    "routing_number": {
+      "label": "Routing number (ABA)",
+      "type": "text",
+      "rules": ["required", "string", "size:9"],
+      "placeholder": "Nine digits"
+    }
+  },
+  "estimated_days": 2,
+  "priority": 10
+}
+
+// 201
+"data": {
+  "id": 6,
+  "type": "bank_transfer",
+  "type_label": "Bank transfer",
+  "name": "Bank transfer — United States",
+  "description": "A transfer to a US bank account. The routing number is the nine-digit ABA code.",
+  "country_code": "US",
+  "country_name": "United States",
+  "is_global": false,
+  "currency": "USD",
+  "fields": { ... نفس المخطط اللي بعته ... },
+  "min_amount": null,
+  "max_amount": null,
+  "estimated_fee_fixed": null,
+  "estimated_fee_percent": null,
+  "estimated_days": 2,
+  "active": true,
+  "priority": 10,
+  "saved_accounts": 0
+}</div>
+      <p style="margin-top:12px"><strong>المعاملات:</strong></p>
+      <ul>
+        <li><span class="code">type</span> — إجباري. <span class="code">bank_transfer</span> / <span class="code">paypal</span> / <span class="code">cash</span> / <span class="code">mobile_wallet</span>. القائمة مغلقة — <span class="path">GET /admin/withdrawal-methods/types</span> بيرجعها.</li>
+        <li><span class="code">name</span> — إجباري، واللي بيشوفه الطار.</li>
+        <li><span class="code">country_code</span> — اختياري، حرفين. فاضي = عالمي.</li>
+        <li><span class="code">currency</span> — اختياري، ثلاثة حروف. فاضي = أي عملة.</li>
+        <li><span class="code">fields</span> — اختياري. <strong>كل حقل لازم إلو <span class="code">label</span></strong> — هو اللي بيقراه الطار. و<span class="code">rules</span> هي قواعد تحقق، بيتنفّذوا وقت الطلب.</li>
+        <li><span class="code">min_amount</span> / <span class="code">max_amount</span> — اختياري.</li>
+        <li><span class="code">estimated_fee_percent</span> — كسر (0.03 = 3%). أكبر من 1 مرفوض.</li>
+      </ul>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">الطرق الأولية</span><span class="change-title">اللي موجودة جاهزة</span></div>
+      <p>هاي الطرق بتكون جاهزة من البداية:</p>
+      <div class="overflow-x">
+        <table>
+          <thead><tr><th style="width:30%">الطريقة</th><th style="width:16%">البلد</th><th>الحقول</th></tr></thead>
+          <tbody>
+            <tr><td><span class="code">bank_transfer</span><br>Bank transfer — United States</td><td class="note-cell"><span class="code">US</span> · USD</td><td class="note-cell">اسم صاحب الحساب · رقم الحساب · <span class="code">routing_number</span> (رقم ABA، 9 أرقام) · اسم البنك</td></tr>
+            <tr><td><span class="code">bank_transfer</span><br>Transferencia bancaria — México</td><td class="note-cell"><span class="code">MX</span> · USD</td><td class="note-cell">اسم صاحب الحساب · <span class="code">clabe</span> (18 رقم) · اسم البنك</td></tr>
+            <tr><td><span class="code">paypal</span><br>PayPal</td><td class="note-cell">عالمي · USD</td><td class="note-cell">بريد PayPal (إجباري، بريد إلكتروني) · اسم الحساب (اختياري)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px"><strong>هذه نقاط بداية</strong> — الأدمن بيقدر يعدّل الحقول والحدود والبلد بعدين.</p>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير سلوك</span><span class="change-title">قائمة طلبات السحب عند الأدمن — والوجهة فيها</span></div>
+      <p><span class="path">GET /api/v1/admin/wallet/withdrawals</span> بيرجع كل طلب، ومعاه <strong>الوجهة</strong> — لأنها المكان الوحيد الي بتقرأ فيه، من حد لازم يتحرّك بناءً عليها.</p>
+      <div class="code-block">// GET /api/v1/admin/wallet/withdrawals
+"data": [
+  {
+    "id": 1,
+    "amount": "300.00",
+    "currency": "USD",
+    "withdrawal_method": {
+      "id": 6,
+      "type": "bank_transfer",
+      "name": "Bank transfer — United States",
+      "country_code": "US",
+      "fields": { ... مخطط الحقول، فالأدمن يقرأ "Routing number (ABA)" مش "routing_number" ... }
+    },
+    "destination": {                      // ← هنا بس
+      "account_holder": "Yousef Barghouti",
+      "routing_number": "021000021"
+    },
+    "status": "requested",
+    "reference": null,
+    "pilot": { "user_id": 12, "name": "...", "email": "...", "phone": "..." },
+    "wallet": { "balance": "500.00", "reserved_amount": "300.00", "available": "200.00" }
+  }
+]</div>
+      <p style="margin-top:12px"><strong>أربع حركات على الطلب:</strong></p>
+      <ul>
+        <li><span class="code">POST /admin/wallet/withdrawals/{id}/approve</span> — قرار بالدفع. <strong>الفلوس بتضل محجوزة</strong> — القرار مش الدفع.</li>
+        <li><span class="code">POST /admin/wallet/withdrawals/{id}/reject</span> — رفض. الفلوس بترجع للمتاح.</li>
+        <li><span class="code">POST /admin/wallet/withdrawals/{id}/mark-paid</span> — تسجيل إنه دُفع. <span class="code">reference</span> <strong>إجباري</strong> — رقم الحوالة أو اسم من سلّم النقد. "مدفوع" بدون مرجع ادعاء مش سجل.</li>
+        <li><span class="code">POST /admin/wallet/withdrawals/{id}/reverse</span> — الدفعة ارتدّت، والفلوس رجعت للرصيد.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">12</span>
+      <h2>بنية المجموعة</h2>
+    </div>
+    <p class="section-sub">كل مسار يبدأ بـ <span class="code">/api/v1</span> وبيحتاج <span class="code">Authorization: Bearer <token></span>. هاي الجديدة بالمراحل الأخيرة.</p>
+
+    <div class="overflow-x">
+
+      <div class="group">
+        <div class="group-title"><span>رصيد الطيار</span><span class="role-tag">Pilot · 9 مسارات</span></div>
+        <table>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-get">GET</span> <span class="path">/pilot/wallet</span></td><td class="note-cell">الرصيد — <span class="code">balance</span> و<span class="code">reserved_amount</span> و<span class="code">available</span></td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-get">GET</span> <span class="path">/pilot/wallet/transactions</span></td><td class="note-cell">سجلّ الرصيد — كل حركة والرصيد بعدها</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-get">GET</span> <span class="path">/pilot/wallet/withdrawal-methods</span></td><td class="note-cell">الطرق المتاحة له — <span class="code">?amount=</span> اختياري</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-get">GET</span> <span class="path">/pilot/wallet/withdrawals</span></td><td class="note-cell">طلبات السحب الي عنده</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-post">POST</span> <span class="path">/pilot/wallet/withdrawals</span></td><td class="note-cell">طلب سحب — بيحجز المبلغ فوراً</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-post">POST</span> <span class="path">/pilot/wallet/withdrawals/{id}/cancel</span></td><td class="note-cell">إلغاء طلبه — الفلوس بترجع</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-get">GET</span> <span class="path">/pilot/payout-accounts</span></td><td class="note-cell">وجهات الدفع المحفوظة — بدون القيم</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-post">POST</span> <span class="path">/pilot/payout-accounts</span></td><td class="note-cell">حفظ وجهة — مشفّرة، ما بترجع</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--additive);background:var(--additive-soft)">Pilot</span><span class="method m-delete">DELETE</span> <span class="path">/pilot/payout-accounts/{id}</span></td><td class="note-cell">حذف وجهة — مرفوض إذا في طلب مستنّي</td></tr>
+        </table>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>الأدمن — طلبات السحب</span><span class="role-tag">Admin · 6 مسارات</span></div>
+        <table>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/wallet/withdrawals</span></td><td class="note-cell">الطابور — <span class="code">?status=</span> اختياري</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/wallet/withdrawals/{id}</span></td><td class="note-cell">طلب واحد — مع الوجهة</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/wallet/withdrawals/{id}/approve</span></td><td class="note-cell">قرار بالدفع — الفلوس بتضل محجوزة</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/wallet/withdrawals/{id}/reject</span></td><td class="note-cell">رفض — <span class="code">notes</span> اختياري</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/wallet/withdrawals/{id}/mark-paid</span></td><td class="note-cell">تسجيل الدفع — <span class="code">reference</span> إجباري</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/wallet/withdrawals/{id}/reverse</span></td><td class="note-cell">ارتدّت الدفعة — <span class="code">reason</span> إجباري</td></tr>
+        </table>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>الأدمن — طرق السحب</span><span class="role-tag">Admin · 7 مسارات</span></div>
+        <table>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/withdrawal-methods</span></td><td class="note-cell">كل الطرق — <span class="code">?active_only=1</span> للمفعّلة بس</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/withdrawal-methods</span></td><td class="note-cell">إنشاء طريقة — مع مخطط حقولها</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/withdrawal-methods/types</span></td><td class="note-cell">الأنواع المغلقة</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/withdrawal-methods/countries</span></td><td class="note-cell">البلدان المعروفين <span class="code">{ "US": "United States" }</span></td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/withdrawal-methods/{id}</span></td><td class="note-cell">طريقة واحدة</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-patch">PATCH</span> <span class="path">/admin/withdrawal-methods/{id}</span></td><td class="note-cell">تعديل — الحقول بتتبدّل بالكامل</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/withdrawal-methods/{id}/deactivate</span></td><td class="note-cell">إطفاء — ما بينحذف أبداً</td></tr>
+        </table>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>الأدمن — المال</span><span class="role-tag">Admin · 8 مسارات</span></div>
+        <table>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/payments/{id}</span></td><td class="note-cell">دفعة كاملة + دفترها + الرصيدين</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/contracts/{id}/ledger</span></td><td class="note-cell">دفتر العقد كامل</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/contracts/{id}/dispute</span></td><td class="note-cell">فتح نزاع — <span class="code">reason</span> إجباري</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/contracts/{id}/dispute/resolve</span></td><td class="note-cell">إغلاق النزاع — مرفوض إذا في مكوّن معلّق</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/contracts/{id}/adjudications</span></td><td class="note-cell">تسجيل قرار — <strong>مش</strong> بيحرّك فلوس</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/adjudications/{id}/execute</span></td><td class="note-cell">تنفيذ القرار — <strong>هنا</strong> الفلوس بتتحرك</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/adjudications/{id}/release</span></td><td class="note-cell">تحرير تحت قرار</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/payments/{id}/clawback</span></td><td class="note-cell">استرجاع من الطار — <span class="code">amount</span> و<span class="code">reason</span> إجباريين</td></tr>
+        </table>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>الأدمن — المزوّدون والرسوم</span><span class="role-tag">Admin · 9 مسارات</span></div>
+        <table>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/payment-providers</span></td><td class="note-cell">كل الإعدادات — بدون القيم السرية</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/payment-providers</span></td><td class="note-cell">إعداد مزوّد — مع السوق اختيارياً</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/payment-providers/{id}</span></td><td class="note-cell">إعداد واحد</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/payment-providers/{id}/deactivate</span></td><td class="note-cell">إطفاء — ما بينحذف أبداً</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/fee-policies</span></td><td class="note-cell">سياسات الرسوم</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/fee-policies</span></td><td class="note-cell">إنشاء سياسة — <strong>inactive</strong></td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-get">GET</span> <span class="path">/admin/fee-policies/{id}</span></td><td class="note-cell">سياسة + كل نسخها</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/fee-policies/{id}/versions</span></td><td class="note-cell">نسخة جديدة — ما بتكتب فوق القديمة</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/fee-policies/{id}/activate</span></td><td class="note-cell">تفعيل</td></tr>
+          <tr><td class="path-cell"><span class="who-chip" style="color:var(--breaking);background:var(--breaking-soft)">Admin</span><span class="method m-post">POST</span> <span class="path">/admin/fee-policies/{id}/deactivate</span></td><td class="note-cell">إطفاء</td></tr>
+        </table>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">13</span>
+      <h2>نقاط مهمة قبل ما تبني عليها</h2>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">انتبه</span><span class="change-title">الرصيد بيتحرّر بعد فترة المراجعة — مش فوراً</span></div>
+      <p>لما الشركة توافق على تسليم الطار، العقد بيكمّل وبيبدأ <strong>عدّاد</strong> قبل ما الفلوس تنتقل لرصيد الطار. طول هالفترة الفلوس محجوزة بالـ escrow مش بالرصيد.</p>
+      <p style="margin-top:8px">الرصيد بينزل وقت واحد مع الـ ledger — مش لحاله — فما بيصير "اتحرّر بالعقد وما وصلني". لو الطار بيسأل عن فلوسه قبل هالوقت، الـ escrow هو الي بيجاوب.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">للعلم</span><span class="change-title">المبالغ كلها نصوص</span></div>
+      <p>كل المبالغ — <span class="code">balance</span> و<span class="code">available</span> و<span class="code">amount</span> — نصوص بمنزلتين عشريتين. مش أرقام. السبب: الأرقام العشرية الخام بتنزل بالـ JSON كـ <span class="code">4</span> لو القيمة صحيحة و<span class="code">3.5</span> لو مكسّرة — فنوعها بيتقلّب حسب البيانات، وهاد بيسبّب انهيار بالتطبيق.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">تفاصيل</span><span class="change-title">أربع نقاط صغيرة</span></div>
+      <ul>
+        <li>طرق السحب وبنودها <strong>ما بينحذفوا أبداً</strong> — بينطفوا. لأن طلب سحب قديم لازم يضل مقروء.</li>
+        <li>الوجهة مشفّرة <strong>على القرص</strong>، بس الأدمن بيقراها عبر الـ API. هي مش بتظهر بالتطبيق ولا بالقوائم.</li>
+        <li>الطيار الي ما عنده ملف طيار (حساب مكسور) بياخد <span class="code">422</span> على <span class="code">errors.pilot_profile</span> — مش خطأ سيرفر.</li>
+        <li>الرصيد بيتقفل على مستوى قاعدة البيانات كمان: مستحيل يسجّل حركتين لنفس الحدث، فإعادة تشغيل عملية ما بتضاعف المبلغ.</li>
+      </ul>
+    </div>
+
+    <div class="change-card">
+      <div class="change-head"><span class="badge info">مرجع</span><span class="change-title">التوثيق التفاعلي</span></div>
+      <p>كل المسارات موثّقين تلقائياً مع أمثلة الطلب والرد على <span class="path">/docs/api</span> (محمي بدخول أدمن). هاي الصفحة شرح التدفّق والقرارات؛ التوثيق التفاعلي هو المرجع الدقيق للحقول.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">14</span>
+      <h2>إلغاء العقد قبل الشغل — التسوية بتصير لحالها</h2>
+    </div>
+    <p class="section-sub">تغيير سلوك. كان أي إلغاء بيحجز الفلوس وينتظر قرار أدمن. هلأ، لو الشغل ما بدأ، المصفوفة بتحسم نفسها: الفلوس بترجع للشركة فوراً. لو الشغل بدأ، ما تغيّر شي — الحجز، والنزاع، وإشعار الأدمن.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير سلوك</span><span class="change-title">إلغاء قبل الشغل = استرجاع فوري</span></div>
+      <p><strong>قبل:</strong> <span class="path">POST /company/contracts/{contract}/cancel</span> كان بيرجّع <span class="code">status: "held"</span> على الدفعة، والفلوس كانت بتضل محجوزة لين الأدمن يسجّل قرار وينفّذه. الشركة كانت بتستنى.</p>
+      <p style="margin-top:8px"><strong>هلأ:</strong> لو العقد أُلغي قبل ما الشغل يبدأ، الدفعة بترجع <span class="code">status: "refunded"</span> و<span class="code">refunded_amount</span> بكامل مبلغ الـ escrow، والطار ما بياخد شي — لأن ما اشتغل.</p>
+      <p style="margin-top:8px"><strong>الفيت:</strong> الشركة تسترجع فلوسها بدل ما تستنى حدا، والمستخدم ما بيحتاج يعرف إن في قرار إداري قادم أصلاً.</p>
+      <p style="margin-top:12px"><strong>شو المطلوب من التطبيق:</strong></p>
+      <ul>
+        <li><strong>ما في طلب جديد ولا حقل جديد.</strong> نفس <span class="path">POST /company/contracts/{contract}/cancel</span> بنفس <span class="code">reason</span> الإجباري.</li>
+        <li>اقرأ <span class="code">data.payments[-1].status</span> و<span class="code">data.payments[-1].refunded_amount</span> — هدول الي بيقولوا فلوسك رجعت ولا لأ.</li>
+        <li>اقرأ <span class="code">data.disputed_at</span>: إذا <span class="code">null</span> فالتسوية صارت لحالها. إذا مش <span class="code">null</span> فالمعامل <strong>لسا</strong> محجوز ومراجع.</li>
+        <li>اقرأ <span class="code">message</span> — هلأ بينشرح الحالة بالزبط، فما تحتاج تستنتجها من الحقول.</li>
+      </ul>
+      <div class="code-block">// قبل — كان هذا الرد
+{ "status": "held", "refunded_amount": "0.00", "escrow_balance": "1200.00" }
+
+// هلأ — الرد نفسه، بلا أي تغيير بالطلب
+{
+  "success": true,
+  "message": "Contract cancelled. The escrowed funds have been returned to the company.",
+  "data": {
+    "id": 15,
+    "status": "cancelled",
+    "disputed_at": null,
+    "dispute_reason": null,
+    "payments": [
+      {
+        "id": 10,
+        "contract_id": 15,
+        "amount": "1200.00",
+        "currency": "USD",
+        "status": "refunded",
+        "funded_at": "2026-11-21T06:41:04.000000Z",
+        "eligible_release_at": null,
+        "released_at": null,
+        "released_amount": "0.00",
+        "refunded_amount": "1200.00",
+        "clawed_back_amount": "0.00",
+        "escrow_balance": "0.00",
+        "provider": "mock",
+        "transaction_reference": "col_6c80ea33889e3cdf2d04",
+        "failure_reason": null,
+        "refund_reference": "ref_a149c6f3ce684607188a"
+      }
+    ]
+  }
+}</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">للتوضيح</span><span class="change-title">إلغاء بعد الشغل ما تغيّر</span></div>
+      <p>نفس المسار بالضبط، بس النتيجة مختلفة — والسبب إن المصفوفة ما بتقدر تحسم نفسها:</p>
+      <div class="code-block">POST /company/contracts/{contract}/terminate   // بعد ما الشغل بدأ
+{
+  "success": true,
+  "message": "Contract terminated. The funds are held and under review.",
+  "data": {
+    "status": "terminated",
+    "disputed_at": "2026-11-21T06:42:11.000000Z",
+    "payments": [ { "status": "held", "refunded_amount": "0.00", "escrow_balance": "1200.00" } ]
+  }
+}</div>
+      <ul>
+        <li>الفلوس بتضل محجوزة، ومفيش استرجاع.</li>
+        <li>بينفتح نزاع على العقد، والأدمن بياخد إشعار إنه في تسوية مستنية.</li>
+        <li>حتى لو الشغل بدأ بالأدوات، <strong>الحالة هي الي بتحدد المسار مش النص الي كتبته الشركة</strong> — نفسReason بيرجّع نتيجة مختلفة حسب حالة العقد وقت الإلغاء.</li>
+      </ul>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">انتبه</span><span class="change-title">ليش المبلغ المسترجع أصغر من الي الشركة دفعته</span></div>
+      <p>الشركة تدفع <strong>مبلغ العقد + رسوم المنصة</strong>. الـ escrow بيحمل <strong>مبلغ العقد بس</strong> — رسوم المنصة بتتعرف إيراد لحظة التمويل وما بتدخل الـ escrow. فلما التسوية ترجّع، بترجّع مبلغ الـ escrow — <span class="code">1200.00</span> من دفعة <span class="code">1260.00</span>.</p>
+      <p style="margin-top:8px"><strong>هذا مش نقص — هذا نفس سلوك المسار اليدوي بالضبط</strong>. لو غيّرت هاد، المسارين بيرجعوا إجابات مختلفة لنفس السؤال، وهاد أسوأ من أي واحد منهم يكون غلط لحاله.</p>
+      <p style="margin-top:8px">عمولة الطار ما بتتحسب أصلاً لأنها ما بدت تستاهل — الطيار ما اشتغل.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">الأدمن يقدر يقرأ قرارات التسوية</span></div>
+      <p><span class="path">GET /api/v1/admin/contracts/{contract}/adjudications</span> — كان الأدمن بيقدر يسجّل قرار وينفّذه بس <strong>ما بيقدر يقرأهم</strong>. وقرار المصفوفة التلقائي كان راح يطلع مخفي.</p>
+      <div class="code-block">GET /api/v1/admin/contracts/15/adjudications
+
+{
+  "success": true,
+  "data": {
+    "contract_id": 15,
+    "decisions": [
+      {
+        "id": 1,
+        "contract_id": 15,
+        "payment_id": 10,
+        "admin_id": null,                    // ← ما في أدمن، لأن المصفوفة هي الي حسمت
+        "source": "policy",                  // ← "admin" أو "policy"
+        "was_decided_by_an_admin": false,
+        "reason": "company_cancelled_before_work",
+        "decision": "Settled automatically by the approved disposition matrix. Cause: company_cancelled_before_work. Stated reason: Site access was withdrawn. Matrix outcomes — company_fee: refunded, pilot_commission: refunded, processing_fee: retained, pilot_earnings: refunded. The pilot earned nothing, so the whole escrow returns to the company.",
+        "pilot_entitlement_amount": "0.00",
+        "pilot_commission_amount": "0.00",
+        "company_refund_amount": "1200.00",
+        "dispositions": {
+          "company_fee": "refunded",
+          "pilot_commission": "refunded",
+          "processing_fee": "retained",
+          "pilot_earnings": "refunded"
+        },
+        "unresolved_components": [],
+        "supersedes_id": null,
+        "decided_at": "2026-11-21T06:41:05.000000Z",
+        "executed_at": "2026-11-21T06:41:05.000000Z",
+        "is_executed": true
+      }
+    ]
+  }
+}</div>
+      <p style="margin-top:12px"><strong>شو الجديد بالضبط:</strong> حقل <span class="code">source</span> و<span class="code">was_decided_by_an_admin</span>. الحقل <span class="code">admin_id</span> صار <strong>يساوي <span class="code">null</span></strong> مسموح — بس <strong>بس</strong> لمّا <span class="code">source</span> يساوي <span class="code">"policy"</span>. قرار إداري بدون أدمن مرفوض، ومثله قرار المصفوفة مع اسم أدمن. القاعدة مقفولة على مستوى قاعدة البيانات.</p>
+      <p style="margin-top:8px">اللي بالتطبيق ما بيهمّه: <strong>لو بتعرض قرارات لأدمن، اعرض <span class="code">source</span> لا <span class="code">admin_id</span></strong> — لأن <span class="code">admin_id</span> بيطلع <code>null</code> بقرار المصفوفة، و<code>null</code> لحاله ما بيقول شو صار.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">جديد</span><span class="change-title">نوع إشعار جديد</span></div>
+      <p><span class="code">settlement_pending</span> — إشعار <strong>للأدمن</strong> بيقوله إن في عقد محجوز محتاج قرار. مش إشعار للشركة أو الطار.</p>
+      <p style="margin-top:8px">إذا عميلك بيعمل <span class="code">switch</span> على <span class="code">data.type</span>، خليه عنده فرع افتراضي — النوع الجديد ما بيوصل لمستخدم عادي، بس النوع مربوط بمكان واحد.</p>
+      <div class="code-block">{
+  "type": "settlement_pending",
+  "title": "Settlement needed",
+  "body": "The contract for \"...\" was cancelled and its funds are held pending a settlement decision. Cause: company_cancelled_after_work.",
+  "related_type": "contract",
+  "related_id": 17
+}</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">للتوضيح</span><span class="change-title">شو اللي ما تغيّر</span></div>
+      <ul>
+        <li><span class="path">POST /company/contracts/{contract}/cancel</span> و<span class="path">/terminate</span> — نفس المسارات، نفس <span class="code">reason</span> الإجباري، نفس رموز الخطأ.</li>
+        <li>الاسترجاع <strong>ما بينقص أبداً</strong> — لو الـ escrow فاضي (دفعة مش ممولة أو مسترجعة بالكامل) طلع <span class="code">0.00</span> وخلاص. ما في مسترجع سالب.</li>
+        <li>إلغاء العقد <strong>لسا ما بيرجع مصاري الشركة</strong> كـ <span class="code">refund</span> عادي على الدفعة — استرجاع الـ escrow بيصير من خلال التسوية، وعبر المزوّد.</li>
+        <li>لو المزوّد رفض الاسترجاع، الـ escrow بيضل محجوز والنزاع بينفتح والأدمن بياخد إشعار. <strong>ما في فلوس بتضيع ولا بتتكرر</strong> — إعادة المحاولة بتعتمد على مفتاح ثابت، فالمبلغ بيرجع مرة وحدة.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">15</span>
+      <h2>تحرير الرصيد — بيصير تلقائياً</h2>
+    </div>
+    <p class="section-sub">مش في أي مسار جديد للتطبيق هون. بس في نقطة بتأثر على كيف التطبيق بيقرأ الرصيد.</p>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">للتوضيح</span><span class="change-title">شو بيهم التطبيق</span></div>
+      <p><strong>الرصيد ما بينزل لحاله.</strong> بينزل لما يجي وقت التحرير، يعني بعد ما يخلص العقد ومدة المراجعة تخلص. التطبيق لازم يقرأ الرصيد بالاستفسار المتكرر، مش يتوقع دفعة فورية.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">16</span>
+      <h2>إصلاحات مسار المال — اللي كان بيمنع صرف الرصيد</h2>
+    </div>
+    <p class="section-sub">إصلاحات، مش تغييرات في الـ API. لقيتها تجربة المسار كامل من البداية للنهاية.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">إصلاح مهم</span><span class="change-title">الرصيد بينزل دلوقتي</span></div>
+      <p>أمر <span class="code">payments:release-due</span> — الي بيحرّر الـ escrow بعد انتهاء مدة المراجعة — كان <strong>بيقف عند أول دفعة مشكوك فيها</strong>، وما بيكمّل. يعني الطيارين اللي بعدي ما كنتوا بياخدوا فلوسهم.</p>
+      <p style="margin-top:8px">السبب إن بعض الدفعات القديمة (قبل ما الـ ledger ينشأ) إلها فلوس بالـ escrow بس بدون سطور بالدفتر، فالقاعدة رفضت تحرّرها. اتصلّح من جهتين: الأمر بقى يكمل وبيسجّل المشكلة، والدفعات القديمة أُضيفت سطورها.</p>
+      <p style="margin-top:8px"><strong>شو المطلوب من التطبيق:</strong> ولا شي. بس لازم يعرف إن الرصيد بينزل **بس لما يجي وقت التحرير** — التطبيق لازم يقرأ الرصيد بالاستفسار المتكرر لحد ما يتغير، ويفترض إنه ما جاهز أول ما يخلص الشغل.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">إصلاح</span><span class="change-title">صفحة السحب عند الأدمن</span></div>
+      <p><span class="path">GET /api/v1/admin/wallet/withdrawals</span> كانت بترد خطأ سيرفر. كان الأدمن بيقرأ رصيد الطيار بطريقة "تحميل كسول"، وهاد ممنوع خارج بيئة الإنتاج — فصفحة الأدمن كلها كانت <span class="code">500</span>.</p>
+      <p style="margin-top:8px">الرد نفسه ما تغيّر. بس لو الأدمن بيستخدم الصفحة، بتقدر تعتمد عليها منل.</p>
+    </div>
+  </section>
+
+
+  <section>
+    <div class="section-head">
+      <span class="section-num">17</span>
+      <h2>إلغاء الاشتراك والاسترجاع — الحالتين بس</h2>
+    </div>
+    <p class="section-sub">إلغاء الاشتراك صار له <strong>حالتين فقط</strong>: إما العميل بيطلب عدم التجديد، أو الفلوس رجعت. هلأ كل حالة لها معناها، ولها ردّها.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير مهم</span><span class="change-title">إلغاء الاشتراك = طلب عدم تجديد</span></div>
+      <p><span class="path">POST /api/v1/subscriptions/{id}/cancel</span> قبل ما كان بيوقّف الاشتراك <strong>من اليوم</strong> عند المزوّد، مع إن الصف كان بيقول إنه بيوصل لنهاية الفترة المدفوعة. يعني العميل كان بيخسر وقت دفع ثمنه. هلأ:</p>
+      <ul>
+        <li>الاشتراك <strong>بيضل شغّال</strong> لحد ما تخلص الفترة الي دفعها، وبيضل بيعطي نفس المزايا.</li>
+        <li>بعد ما تخلص الفترة، بينزل على <strong>الخطة المجانية</strong>.</li>
+        <li>الصف بيرجع <span class="code">status: "active"</span> مع <span class="code">cancel_at_period_end: true</span> — مش <span class="code">cancelled</span>.</li>
+        <li>ما في أي فلوس بتتحرّك. الكارت ما بينمس.</li>
+      </ul>
+      <p style="margin-top:12px"><strong>شو المطلوب من التطبيق:</strong></p>
+      <div class="flow">
+        <li><div class="step-body"><div class="step-title">اعرض حالة الإلغاء صح</div><div class="step-note">بعد نداء الإلغاء، اعرض للمستخدم إن اشتراكه بيوصل لنهاية الفترة مش اليوم. لا تقول له "أُلغي اشتراكك" — لحد ما يمر وقت.</div></div></li>
+        <li><div class="step-body"><div class="step-title">لا توقّف المزايا</div><div class="step-note">المزايا بتبقى لحد ما تخلص الفترة. لو مسحتها فوراً، العميل حاسس إنه خدع.</div></div></li>
+        <li><div class="step-body"><div class="step-title">لو رجعت الحالة <span class="code">cancelled</span></div><div class="step-note">يبقى معناها إن الفترة خلصت أو إن في استرجاع. اعرض الخطة المجانية.</div></div></li>
+      </div>
+      <div class="code-block">POST /api/v1/subscriptions/42/cancel
+
+// الرد:
+"data": {
+  "id": 42,
+  "status": "active",              // ← لسا شغّال
+  "cancel_at_period_end": true,    // ← الجديد: هيك بتقرأ الحالة
+  "current_period_end": "2026-12-31T23:59:59.000000Z",
+  "plan": { "id": 2, "name": "Monthly" }
+}</div>
+      <p style="margin-top:12px"><strong>اللي اتغيّر بالضبط:</strong></p>
+      <ul>
+        <li><span class="code">status</span> قبل ما يطلع <span class="code">cancelled</span> فوراً — هلأ بيبقى <span class="code">active</span> لحد نهاية الفترة.</li>
+        <li><span class="code">cancel_at_period_end</span> بقى مربوط فعلياً بالقيمة <span class="code">true</span> بدل ما يكون حقل شكلي.</li>
+        <li>العميل بيستقبل <strong>إشعار وإيميل</strong> بعنوان <span class="code">Subscription will not renew</span>.</li>
+      </ul>
+      <p style="margin-top:12px"><strong>وانحذف:</strong> البارامتر <span class="code">?immediately=1</span> — كان بيطلب استرجاع. العميل ما بيسترجع فلوسه بنفسه: بيوصل/platform ويطلب، والأدمن بينفّذ. المسار <span class="code">?immediately=1</span> دلوقتي بيرجع نفس رد الإلغاء العادي (الاسترجاع شغل الأدمن).</p>
+      <p style="margin-top:12px"><strong>الفايدة إلك:</strong> العميل ما بيخسر وقت دفع ثمنه، والمزايا ما بتختفي قبل أوانها، والتطبيق بيعرف يفرّق بين "طلب عدم تجديد" و"خلاص انتهى".</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">استرجاع الاشتراك — الأدمن بينفّذه، وانت بتعرف النتيجة</span></div>
+      <p>عميل تواصل مع الدعم وطلب فلوسه ترجع. الأدمن بينفّذ من <span class="path">POST /api/v1/admin/subscriptions/{id}/refund</span>:</p>
+      <ul>
+        <li><strong>الفاتورة كلها بترجع</strong> للكارت — مش الجزء الباقي. نفس القاعدة الي ماشية على عقود المنصّة: اللي بيرجع هو كل الي اتدفع.</li>
+        <li>الاشتراك <strong>بينتهي هلأ</strong>، والمنصة بتنزل <strong>الخطة المجانية</strong>.</li>
+        <li>العميل بيستقبل <strong>إشعار وإيميل</strong> بعنوان <span class="code">Subscription refunded</span>، والجسم فيه المبلغ.</li>
+        <li>كل شي بيتسجّل: سطر <span class="code">subscription_refunded</span> بسجل قرارات الأدمن، وسطر <span class="code">refunded</span> بكشّ حساب الاشتراك.</li>
+      </ul>
+      <p style="margin-top:12px"><strong>شو المطلوب من التطبيق:</strong> ولا نداء جديد — بس لازم يتعامل مع إشعار <span class="code">subscription_status_changed</span> اللي عنوانه <span class="code">Subscription refunded</span>، ومع حالة اشتراك <span class="code">cancelled</span>. اعرض للمستخدم إن فلوسه رجعت وإنه صار على الخطة المجانية.</p>
+      <div class="code-block">POST /api/v1/admin/subscriptions/42/refund
+{ "reason": "The customer asked for their money back." }
+
+// الرد:
+"data": {
+  "subscription": { "id": 42, "status": "cancelled" },
+  "refunded_amount": "25.00",   // ← المبلغ الي رجع فعلاً
+  "currency": "USD"
+}</div>
+      <p style="margin-top:12px"><strong>شو بيتغيّر في كشّ حسابك:</strong> كشّ حساب الاشتراك (<span class="path">GET /api/v1/subscription-payments</span>) هلأ بيبقى فيه <strong>سطر مستقل</strong> لكل استرجاع، بحالة <span class="code">refunded</span> وبنفس المبلغ. الفاتورة الأصلية بتبقى بحالتها (<span class="code">funded</span>) — يعني الكشّ الحسابي بيتقرا زي كشف البنك: دفعة، وبعدها استرجاع.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">حالة خارجية</span><span class="change-title">المزوّد أو البنك استرجع من غير ما يطلبوا</span></div>
+      <p>مو نادر: البنك يعمل <span class="code">chargeback</span>، أو حد يدخل لوحة المزوّد ويضغط استرجاع. المنصة بتعرف من إشعار المزوّد، ولما تعرف:</p>
+      <ul>
+        <li>الاشتراك <strong>بينتهي فوراً</strong> — الفلوس راحت، فما في سبب يضل اشتراك شغّال.</li>
+        <li>الحساب بينزل على <strong>الخطة المجانية</strong>.</li>
+        <li>العميل بيستقبل <strong>إشعار وإيميل</strong> بنفس عنوان <span class="code">Subscription refunded</span> — <strong>من غير ما يطلب هو</strong>. لازم يقدر يشوف السبب بنفسه.</li>
+        <li>الاسترجاع بيتسجّل على الكشّ الحسابي <strong>مرة واحدة</strong>، حتى لو المزوّد بعث الحدث مرتين (بعض المزوّدين بيبعتوا <span class="code">charge.refunded</span> و <span class="code">refund.updated</span> لنفس العملية).</li>
+      </ul>
+      <p style="margin-top:12px"><strong>شو المطلوب من التطبيق:</strong> اعتبر <span class="code">cancelled</span> مع إشعار استرجاع <strong>حالة مشروعة</strong> مش خطأ. ما تطلب من العميل "حاول تاني" — الفلوس رجعت والعقد خلص. اكتبه بلغة إيجابية: "رجعت فلوسك وصار اشتراكك على الخطة المجانية".</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">استرجاع العقد بيرجع كل الي دفعته الشركة</span></div>
+      <p>على <strong>العقود</strong>، لما المستجوع يمرّ بمصفوفة التسوية، الشركة بترجع <strong>كل فلوسها</strong> — <span class="code">escrow</span> والرسوم مع بعض. قبل ما كانت <span class="code">escrow</span> بس.</p>
+      <ul>
+        <li><span class="code">refunded_amount</span> — الجزء الي كان داخل <span class="code">escrow</span>.</li>
+        <li><span class="code">fees_refunded_amount</span> — الجزء الي ما كان داخل <span class="code">escrow</span> أصلاً (رسوم المنصّة، استرداد التكلفة، الضريبة).</li>
+        <li><span class="code">total_refunded_amount</span> — <strong>المجموع</strong>، وهو الرقم الي يهمّ الشركة: هي دفعت مبلغ واحد وبتاخد مبلغ واحد.</li>
+      </ul>
+      <p style="margin-top:12px"><strong>شو المطلوب من التطبيق:</strong> لو بتعرض للم الشركة كم رجعت لها، استخدم <span class="code">total_refunded_amount</span> — مش <span class="code">refunded_amount</span>. الفرق هو الرسوم.</p>
+      <div class="code-block">"payments": [
+  {
+    "amount": "1200.00",
+    "refunded_amount": "1200.00",       // الـ escrow
+    "fees_refunded_amount": "74.50",     // الرسوم — لم تكن داخل الـ escrow
+    "total_refunded_amount": "1274.50",  // ← الرقم الي تعرضه للشركة
+    "released_amount": "0.00",
+    "status": "refunded"
+  }
+]</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">للأدمن</span><span class="change-title">استرجاع من المزوّد بلا طلب — إشعار جديد</span></div>
+      <p>على عقود المنصّة، لو المزوّد استرجع من غير ما المنصة تطلب، <span class="code">escrow</span> بيتصحّح والدفعة بتتحجّم، و<strong>الأدمن بيستقبل إشعار</strong> بالنوع <span class="code">provider_refunded</span>.</p>
+      <ul>
+        <li>النوع الجديد: <span class="code">provider_refunded</span> — وبيوجّه لفتح العقد.</li>
+        <li>لو الدفعة كانت <strong>محرّرة خلص</strong>، الاسترجاع بيتسجّل كـ <span class="code">clawback</span> — مطالبة على المنصّة، مش حركة من <span class="code">escrow</span>.</li>
+        <li>الاسترجاع ما بينزل تحت صفر أبداً: لو المزوّد قال رقم أكبر من المحجوز، بتنكتب قيمة المحجوز بس.</li>
+      </ul>
+      <p style="margin-top:12px">هذا إشعار <strong>للأدمن</strong> — التطبيق العادي ما بيستقبله. بس لو عندك شاشة أدمن، ضيفها للنوع الجديد.</p>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>رسائل الويب — مخطط Firebase ووسائط خاصة</h2>
+    <p class="section-sub">يستخدم الويب مخطط المحادثات الحالي في Firebase Realtime Database، وتُحفظ مرفقاته الجديدة في تخزين خاص. لا تتغير آلية المزامنة الفورية الحالية في تطبيق الموبايل.</p>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">تكامل مشترك</span><span class="change-title">ما المطلوب من تطبيق الموبايل</span></div>
+      <p>لا يلزم تغيير طلبات الموبايل أو مستمع Firebase الحالي. استمر بقراءة وكتابة <span class="code">chats/{pairId}/messages</span> وتحديث الملخص تحت <span class="code">userChats/{userId}/{pairId}</span> وفق التدفق الحالي. يظل Realtime Database مصدر الرسائل المشترك.</p>
+      <p><strong>الجديد:</strong> يضيف الويب النوع <span class="code">file</span> والحقول الاختيارية <span class="code">fileName</span> و<span class="code">fileSize</span> و<span class="code">mediaPath</span>. المرفق الجديد يُحفظ في تخزين خاص ويُترك <span class="code">mediaUrl</span> فارغاً في Firebase. <strong>القديم كما هو:</strong> تظل أنواع <span class="code">text</span> و<span class="code">image</span> وحقول الرسالة وملخصات الطرفين الحالية متوافقة كما هي؛ وتبقى روابط <span class="code">mediaUrl</span> القديمة قابلة للقراءة.</p>
+      <p><strong>الفايدة للمستخدم:</strong> يقدر الطرفان يكملوا نفس المحادثة من الويب والموبايل، ويرسلوا مستندات بجانب النصوص والصور.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">إضافة</span><span class="change-title">رسالة مرفق — الحقول والحدود</span></div>
+      <ul>
+        <li><span class="code">text</span> اختياري، افتراضه نص فارغ، والحد الأعلى 4000 حرف.</li>
+        <li><span class="code">attachment</span> مطلوب إذا كانت الرسالة بلا نص؛ الحد الأعلى للصورة 10 MB، وللملف 20 MB.</li>
+        <li>الصور المقبولة: <span class="code">image/jpeg</span> و<span class="code">image/png</span> و<span class="code">image/webp</span>. الملفات: <span class="code">application/pdf</span> و<span class="code">text/plain</span> و<span class="code">text/csv</span> وامتدادات <span class="code">doc</span> و<span class="code">docx</span> و<span class="code">xls</span> و<span class="code">xlsx</span> و<span class="code">zip</span>.</li>
+        <li>يطلب الموبايل رابطاً مؤقتاً عند الحاجة إلى عرض/تنزيل مرفق ويب جديد: <span class="code">GET /api/v1/contracts/{contract}/messages/{message}/media</span> مع <span class="code">Authorization: Bearer {token}</span>. لا يوجد body؛ المعرّفان مطلوبان، والطلب يتطلب أن يكون المستخدم طرفاً في العقد.</li>
+        <li>الاستجابة ضمن الغلاف المعتاد، ويحتوي <span class="code">data.url</span> على رابط موقّع صالح لخمس دقائق، و<span class="code">data.expires_at</span> وقت انتهاء بصيغة ISO 8601. اطلب رابطاً جديداً لكل فتح، ولا تحفظ الرابط ولا تسجله؛ لا تستخدم قيمة <span class="code">mediaPath</span> كرابط.</li>
+        <li>حدود الرفع التي يطبقها الويب: صورة حتى 10 MB، وملف حتى 20 MB. الأنواع: JPEG وPNG وWebP وPDF وTXT وCSV وDOC/DOCX وXLS/XLSX وZIP.</li>
+      </ul>
+      <div class="code-block">{
+  "senderId": "12",
+  "receiverId": "34",
+  "sentAt": 1795874949434,
+  "text": "Survey report attached.",
+  "type": "file",
+  "mediaUrl": "",
+  "mediaPath": "messages/12_34/123e4567-e89b-12d3-a456-426614174000.pdf",
+  "mimeType": "application/pdf",
+  "mediaDurationMs": 0,
+  "deleted": false,
+  "fileName": "survey-report.pdf",
+  "fileSize": 48210
+}</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">ترتيب العمل</span><span class="change-title">ما الذي يتغير في القديم</span></div>
+      <p>عند عرض سجل قديم، استمر باستخدام <span class="code">mediaUrl</span> الموجود. عند وصول رسالة مرفق ويب جديدة وبها <span class="code">mediaPath</span>، افحص <span class="code">type</span> ثم استدعِ مسار الرابط المؤقت أعلاه؛ الصورة تُعرض كرابط صورة والملف كرابط تنزيل. لا تغيّر شكل ملخصات <span class="code">userChats</span> ولا تكتب في S3 مباشرة من الموبايل.</p>
+      <div class="code-block">GET /api/v1/contracts/24/messages/-Oabc123XYZ/media
+Authorization: Bearer {token}
+Accept: application/json
+
+{
+  "success": true,
+  "message": "تم إنشاء رابط المرفق المؤقت.",
+  "data": {
+    "url": "https://files.example.com/messages/...?...",
+    "expires_at": "2026-11-28T12:05:00.000000Z"
+  },
+  "errors": null
+}</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>فرض انتقالات صحيحة لحالة حساب المستخدم</h2>
+    <p class="section-sub">تغيير سلوكي على إجراءات الإدارة الحالية. لا توجد endpoints جديدة ولا تغيير في شكل الاستجابة الناجحة؛ الإجراء الذي لا يناسب حالة الحساب الحالية يُرفض بدل الكتابة فوقها.</p>
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">تغيير سلوكي</span><span class="change-title">تحقق من الحالة قبل إعادة المحاولة</span></div>
+      <p><strong>الجديد:</strong> عند طلب اعتماد أو رفض أو تعليق أو إعادة تفعيل حساب، يتحقق الخادم من الانتقال المسموح. <strong>ما بقي كما هو:</strong> المسارات وطرق HTTP وحقول الطلب واستجابة النجاح لم تتغير، وتظل إجراءات الإدارة محمية بصلاحية admin.</p>
+      <p><strong>المطلوب من العميل:</strong> استخدم المسار الموافق للإجراء، وأرسل <span class="code">reason</span> نصاً مطلوباً بحد أقصى 2000 حرف عند الرفض أو التعليق. الاعتماد وإعادة التفعيل لا يتطلبان حقلاً إضافياً. لا تعِد إرسال إجراء قديم دون تحديث حالة الحساب.</p>
+      <p><strong>الفائدة:</strong> لا يؤدي النقر المتكرر أو وصول طلبين متزامنين إلى إعادة حالة الحساب إلى قيمة قديمة. عند تعارض الحالة، اعرض رسالة مناسبة وحدّث بيانات الحساب قبل اختيار الإجراء التالي.</p>
+      <p><strong>المسارات:</strong> <span class="path">POST /api/v1/admin/users/{user}/approve</span> و<span class="path">POST /api/v1/admin/users/{user}/reject</span> و<span class="path">POST /api/v1/admin/users/{user}/suspend</span> و<span class="path">POST /api/v1/admin/users/{user}/reactivate</span>. جسم الرفض والتعليق: <span class="code">reason</span> مطلوب، string، من 1 إلى 2000 حرف. الاعتماد وإعادة التفعيل: لا معاملات مطلوبة.</p>
+      <p><strong>استجابة التعارض:</strong> يرجع انتقال الحالة غير المسموح <span class="code">422</span> ضمن غلاف API المعتاد، مع أخطاء تحقق للحقل <span class="code">status</span>. مثال طلب رفض:</p>
+      <div class="code-block">POST /api/v1/admin/users/123/reject
+Authorization: Bearer {admin-token}
+Content-Type: application/json
+
+{
+  "reason": "بيانات التسجيل تحتاج إلى مراجعة إضافية"
+}
+
+{
+  "success": true,
+  "message": "تم تحديث حالة الحساب.",
+  "data": { "user": { "id": 123, "status": "rejected" } },
+  "errors": null
+}</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>الرسائل المشتركة — API وPusher للموبايل والويب</h2>
+    <p class="section-sub">ابتداءً من هذا الإصدار، تُحفظ الرسائل على الخادم ويصل حدث Pusher واحد للطرفين بعد حفظ كل رسالة. Firebase لم يعد مسار قراءة أو كتابة للمراسلات. استخدم API للمزامنة والإرسال، وPusher للإشعار الفوري فقط؛ سجل API هو المرجع عند إعادة الاتصال.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيير أساسي</span><span class="change-title">أوقف الكتابة والقراءة المباشرة من Firebase</span></div>
+      <p><strong>الجديد:</strong> الحسابات والمحادثات والرسائل أصبحت تُدار من خادم TOTOTL، ويستخدم الويب والموبايل المسارات والقناة نفسها. لكل زوج شركة/طيار محادثة واحدة مشتركة حتى لو تعددت العقود.</p>
+      <p><strong>ما تغيّر عن القديم:</strong> لا تكتب أو تقرأ <span class="code">chats/{pairId}</span> أو <span class="code">userChats/{userId}</span> من التطبيق. لا ترسل Firebase ID token ولا تضع سر Pusher داخل التطبيق. رحّل التطبيق إلى المسارات أدناه.</p>
+      <p><strong>الفائدة للمستخدم:</strong> يرى الطرفان الرسالة نفسها في الويب والموبايل، وتصل التحديثات من نقطة مركزية مع إمكان استرجاع ما فاتهما بعد انقطاع الشبكة.</p>
+      <p><strong>المصادقة:</strong> أرسل <span class="code">Authorization: Bearer {sanctum_token}</span> و<span class="code">Accept: application/json</span> إلى مسارات API. احصل على الرمز من تدفق الدخول الحالي. كل قراءة وكتابة تتطلب أن يكون الحساب طرفاً في العقد؛ وإلا يرفض الخادم الطلب.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">مسارات جديدة</span><span class="change-title">قائمة المحادثات وسجل الرسائل</span></div>
+      <ul>
+        <li><span class="code">GET /api/v1/messages/conversations</span> — لا معاملات. يعيد <span class="code">data[]</span> وفي كل عنصر <span class="code">conversation_id</span> (null قبل أول رسالة)، و<span class="code">contract_id</span>، و<span class="code">contract_ids[]</span>، و<span class="code">company_id</span>، و<span class="code">pilot_id</span>، و<span class="code">realtime_channel</span>، وبيانات الطرف الآخر وآخر رسالة.</li>
+        <li><span class="code">GET /api/v1/contracts/{contract}/messages</span> — <span class="code">contract</span> مطلوب. <span class="code">limit</span> اختياري، افتراضه 50 والحد 1–100. <span class="code">before</span> اختياري، عدد صحيح أكبر من صفر يمثل معرّف أقدم رسالة. أول طلب يحضر أحدث الرسائل؛ استخدم <span class="code">data.next_cursor</span> في الطلب التالي لقراءة الأقدم. القائمة داخل الصفحة مرتبة من الأقدم إلى الأحدث.</li>
+        <li>غلاف النجاح المعتاد: <span class="code">success</span> و<span class="code">message</span> و<span class="code">data</span> و<span class="code">errors</span>. سجل الرسائل داخل <span class="code">data.messages[]</span>، والمؤشر داخل <span class="code">data.next_cursor</span>؛ تكون قيمته <span class="code">null</span> عند نهاية السجل.</li>
+      </ul>
+      <div class="code-block">GET /api/v1/contracts/24/messages?limit=50
+Authorization: Bearer {sanctum_token}
+Accept: application/json
+
+{
+  "success": true,
+  "message": "Messages loaded.",
+  "data": {
+    "messages": [{
+      "id": "918",
+      "senderId": "12",
+      "receiverId": "34",
+      "sentAt": 1795874949434,
+      "text": "The survey is complete.",
+      "type": "text",
+      "mediaUrl": "",
+      "mimeType": "",
+      "mediaDurationMs": 0,
+      "deleted": false,
+      "fileName": "",
+      "fileSize": null
+    }],
+    "next_cursor": 918
+  },
+  "errors": null
+}</div>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">إرسال جديد</span><span class="change-title">رسائل نصية وصور وملفات إلى الخادم</span></div>
+      <p><span class="path">POST /api/v1/contracts/{contract}/messages</span> مع <span class="code">multipart/form-data</span> عند وجود مرفق، أو حقول نموذج عادية للنص فقط. <span class="code">text</span> اختياري بحد 4000 حرف؛ <span class="code">attachment</span> مطلوب إذا لم يوجد نص. الصورة حتى 10 MB والملف حتى 20 MB. الصيغ المقبولة JPEG وPNG وWebP وPDF وTXT وCSV وDOC/DOCX وXLS/XLSX وZIP.</p>
+      <p><strong>الجديد:</strong> يعيد الخادم صف الرسالة المحفوظة بمعرّف ثابت، ثم يرسل الحدث إلى أعضاء القناة الخاصة. <strong>ما بقي كما هو:</strong> أسماء أنواع المحتوى <span class="code">text</span> و<span class="code">image</span> و<span class="code">file</span> والحقول المعروضة للمحادثة تبقى مفهومة؛ لا تستخدم معرّفات Firebase للرسائل الجديدة.</p>
+      <p><strong>الفائدة:</strong> لا توجد كتابة مزدوجة أو تنافس بين الويب والموبايل؛ يعاد استخدام <span class="code">id</span> الذي يرجعه الخادم لتفادي تكرار الرسالة في واجهة الموبايل عند وصول HTTP وPusher معاً.</p>
+      <div class="code-block">POST /api/v1/contracts/24/messages
+Authorization: Bearer {sanctum_token}
+Accept: application/json
+Content-Type: multipart/form-data
+
+text=Survey report attached.
+attachment=@survey-report.pdf
+
+{
+  "success": true,
+  "message": "Message sent.",
+  "data": {
+    "id": "919",
+    "senderId": "12",
+    "receiverId": "34",
+    "sentAt": 1795874949434,
+    "text": "Survey report attached.",
+    "type": "file",
+    "mediaUrl": "https://files.example.com/…",
+    "mimeType": "application/pdf",
+    "deleted": false,
+    "fileName": "survey-report.pdf",
+    "fileSize": 48210
+  },
+  "errors": null
+}</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">اتصال فوري</span><span class="change-title">إعداد Pusher والمصادقة على القناة الخاصة</span></div>
+      <p>يحتاج تطبيق الموبايل فقط إلى المفتاح العام <span class="code">PUSHER_APP_KEY</span> والـ<span class="code">PUSHER_APP_CLUSTER</span> اللذين يزوّدك بهما فريق الخادم، ورابط API المعتاد.</p>
+      <ol>
+        <li>اقرأ <span class="code">realtime_channel</span> من عنصر المحادثة، مثال <span class="code">messages.12.34</span>.</li>
+        <li>اشترك في قناة Pusher خاصة اسمها <span class="code">private-messages.12.34</span> باستخدام المفتاح والـcluster من إعداد التطبيق.</li>
+        <li>إعداد endpoint للمصادقة هو <span class="path">POST /api/v1/broadcasting/auth</span>. أرسل جسم Pusher القياسي <span class="code">socket_id</span> و<span class="code">channel_name</span> مع ترويسة Bearer نفسها. قيمتهما مطلوبة؛ لا يوجد body إضافي.</li>
+        <li>استجابة المصادقة استجابة بروتوكول Pusher مباشرة بالشكل <span class="code">{ "auth": "{app-key}:{signature}" }</span>، وليست غلاف API المعتاد لأن SDK يحتاج توقيع Pusher. لا تحفظ التوقيع؛ اطلبه من جديد لكل اتصال/اشتراك.</li>
+        <li>استمع إلى الحدث <span class="code">message.created</span> على القناة. محتواه <span class="code">{ "message": {…} }</span>. ادمج الرسالة حسب <span class="code">message.id</span> فقط مرة واحدة، ثم أعد جلب سجل API عند إعادة الاتصال أو اكتشاف فجوة.</li>
+      </ol>
+      <p>عضوية القناة لا تُمنح إلا لحساب الشركة أو الطيار المصادق عليه الذي لديه عقد قائم يربطه بالطرفين المحددين. فشل المصادقة يعني رفض الاشتراك. لا تضع أي سر لـPusher في التطبيق، ولا تعتبر وصول socket بديلاً عن حفظ الرسالة أو مزامنة API.</p>
+      <div class="code-block">POST /api/v1/broadcasting/auth
+Authorization: Bearer {sanctum_token}
+Content-Type: application/x-www-form-urlencoded
+
+socket_id=1234.5678&amp;channel_name=private-messages.12.34
+
+{
+  "auth": "public-app-key:server-generated-signature"
+}
+
+Pusher private channel: private-messages.12.34
+Event: message.created
+Event payload: { "message": { "id": "919", "senderId": "12", "text": "…" } }</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مرفقات خاصة</span><span class="change-title">روابط مؤقتة ومزامنة بعد الانقطاع</span></div>
+      <p>تُحفظ الملفات في تخزين خاص. عند فتح مرفق جديد اطلب <span class="path">GET /api/v1/contracts/{contract}/messages/{message}/media</span> مع Bearer token. <span class="code">contract</span> و<span class="code">message</span> معرفان صحيحان مطلوبان؛ لا يوجد body. يرد <span class="code">data.url</span> و<span class="code">data.expires_at</span> برابط صالح خمس دقائق. لا تخزّن الرابط أو تسجله.</p>
+      <p>بعد عودة التطبيق من انقطاع، أعد الاشتراك في القناة ثم اطلب سجل الرسائل بالـcursor. Pusher للتنبيه اللحظي فقط، وAPI هو المرجع لمنع فقد الرسائل. صفحة السجل القصوى 100 رسالة؛ استخدم <span class="code">next_cursor</span> حتى يصبح <span class="code">null</span>.</p>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-11-30 — موثوقية تسليم أحداث الرسائل</h2>
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">تحسين متوافق</span><span class="change-title">إعادة محاولة تسليم حدث الرسالة تلقائيًا</span></div>
+      <p><strong>ما الجديد:</strong> بعد حفظ كل رسالة ينشر الخادم حدثها على القناة، ويعيد المحاولة تلقائيًا إذا تعذّر ذلك مؤقتًا. لذلك قد يصل الحدث متأخرًا أو أكثر من مرة. <strong>ما تغير في المسارات والحقول:</strong> لا شيء.</p>
+      <p><strong>المطلوب من تطبيق الموبايل:</strong> أرسل الرسالة عبر <span class="path">POST /api/v1/contracts/{contract}/messages</span> كالمعتاد، واقرأ <span class="code">data.id</span> من الاستجابة ومن الحدث <span class="code">message.created</span>. ادمج الرسالة مرة واحدة بحسب هذا المعرف، ولا تعتبر نجاح HTTP أو حدث Pusher بديلًا عن الآخر. بعد إعادة الاتصال أو ظهور فجوة، أعد الاشتراك واجلب أحدث صفحة من سجل API من دون <span class="code">before</span> وقارن المعرفات؛ استخدم <span class="code">before</span> فقط عند تحميل صفحات أقدم.</p>
+      <p><strong>الفائدة للمستخدم:</strong> إذا انقطع البث مؤقتًا تبقى الرسالة محفوظة، وتُعاد محاولة تنبيه الطرف الآخر دون أن يرسل المستخدم الرسالة من جديد. قد يتأخر الحدث أثناء عطل الخدمة؛ سجل API هو المرجع النهائي.</p>
+      <p><strong>المعاملات والحدود:</strong> لا توجد حقول جديدة على طلب الموبايل. <span class="code">limit</span> اختياري من 1 إلى 100 وافتراضيه 50؛ و<span class="code">before</span> اختياري ويقبل معرّف رسالة رقميًا لقراءة الأقدم. في الإرسال، <span class="code">text</span> حتى 4000 حرف و<span class="code">attachment</span> حتى 10 MB للصورة أو 20 MB للملف، مع بقاء الأنواع المدعومة كما في القسم السابق.</p>
+      <p><strong>مثال الحدث كما يراه التطبيق:</strong></p>
+      <div class="code-block">Event: message.created
+Channel: private-messages.12.34
+Payload: { "message": { "id": "919", "senderId": "12", "receiverId": "34", "text": "Survey report attached.", "type": "file" } }
+
+Deduplicate using message.id.
+On reconnect: GET /api/v1/contracts/24/messages?limit=50
+For older history only: GET /api/v1/contracts/24/messages?limit=50&amp;before=919</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-11-30 — إيصالات التسليم والقراءة، حذف الرسالة، وعدد غير المقروء</h2>
+    <p class="section-sub">هذا القسم يصحّح القسم السابق: ذكر أنه «لا شيء تغيّر» في API، والصحيح أن هناك تغييرات يجب أن يعرفها التطبيق، وهي مفصّلة هنا. القنوات والمسارات القديمة كلها تعمل كما هي؛ كل ما يلي إضافات، باستثناء ظهور الرسائل المحذوفة في السجل.</p>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تصحيح — راجع العرض</span><span class="change-title">الرسائل المحذوفة تبقى في السجل كعلامة حذف</span></div>
+      <p><strong>ما تغيّر في القديم:</strong> <span class="path">GET /api/v1/contracts/{contract}/messages</span> يعيد الآن الرسالة المحذوفة في موضعها الزمني بدل إخفائها، بالشكل: <span class="code">deleted: true</span> و<span class="code">text: ""</span> و<span class="code">mediaUrl: ""</span> و<span class="code">fileName: ""</span> و<span class="code">fileSize: null</span>. اعرضها كـ«تم حذف هذه الرسالة» ولا تحاول فتح مرفقها؛ مسار <span class="code">/media</span> يرد 404 بعد الحذف.</p>
+      <p><strong>ما الجديد:</strong> حقل <span class="code">deletedAt</span> في كل رسالة: زمن الحذف بالميلي ثانية، أو <span class="code">null</span>.</p>
+      <p><strong>الفائدة للمستخدم:</strong> لا تختفي رسالة من منتصف المحادثة فجأة؛ يرى الطرفان أن رسالة كانت هنا وحُذفت، وهذا مهم عند أي خلاف على العقد.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">مسار جديد</span><span class="change-title">إيصالات التسليم والقراءة</span></div>
+      <p><span class="path">POST /api/v1/contracts/{contract}/messages/receipts</span> مع Bearer token. الإيصال «علامة مستوى» (watermark): يعني أن <strong>كل</strong> رسائل المحادثة حتى هذا المعرّف وصلت أو قُرئت، فلا ترسل إيصالًا لكل رسالة.</p>
+      <ul>
+        <li><span class="code">status</span> — مطلوب، إحدى القيمتين <span class="code">delivered</span> أو <span class="code">read</span>. القراءة تتضمن التسليم تلقائيًا.</li>
+        <li><span class="code">message_id</span> — مطلوب، عدد صحيح ≥ 1، ويجب أن يكون رسالة من هذه المحادثة (حتى لو كانت محذوفة).</li>
+        <li>العلامة لا ترجع للخلف أبدًا: إرسال معرّف أقدم من المسجّل يُقبل بنجاح ولا يغيّر شيئًا، فلا خطر من وصول الطلبات بترتيب مختلف.</li>
+        <li>الحد: 120 طلبًا في الدقيقة. الأخطاء: <span class="code">422</span> قيمة غير صالحة، <span class="code">404</span> رسالة ليست من هذه المحادثة، <span class="code">403</span> ليس طرفًا في العقد.</li>
+      </ul>
+      <p><strong>المطلوب من التطبيق:</strong> أرسل <span class="code">delivered</span> بأحدث معرّف عند استلام رسائل (من الحدث أو من السجل)، وأرسل <span class="code">read</span> بأحدث معرّف ظاهر على الشاشة عندما تكون المحادثة مفتوحة. اجمع الإيصالات المتتالية في طلب واحد (debounce) بأحدث معرّف.</p>
+      <p><strong>قراءة إيصالات الطرف الآخر:</strong> سجل الرسائل يعيد الآن <span class="code">data.receipts.partner</span> (أو <span class="code">null</span> قبل أول رسالة). وعلى القناة نفسها يصل حدث جديد <span class="code">conversation.receipt.updated</span> بالشكل نفسه. إذا كان <span class="code">participant_id</span> هو الطرف الآخر، فضع علامة «وصلت» على رسائلك التي معرّفها ≤ <span class="code">last_delivered_message_id</span>، وعلامة «قُرئت» على التي ≤ <span class="code">last_read_message_id</span>. إذا كان هو أنت (من جهاز آخر)، حدّث عدد غير المقروء.</p>
+      <p><strong>الفائدة للمستخدم:</strong> يعرف المرسل أن رسالته وصلت وقُرئت.</p>
+      <div class="code-block">POST /api/v1/contracts/24/messages/receipts
+Authorization: Bearer {sanctum_token}
+Accept: application/json
+
+status=read
+message_id=921
+
+{
+  "success": true,
+  "message": "Receipt recorded.",
+  "data": {
+    "participant_id": "34",
+    "role": "pilot",
+    "last_delivered_message_id": "921",
+    "last_delivered_at": 1796045134000,
+    "last_read_message_id": "921",
+    "last_read_at": 1796045134000
+  },
+  "errors": null
+}
+
+Pusher private channel: private-messages.12.34
+Event: conversation.receipt.updated
+Payload: { "participant_id": "34", "role": "pilot", "last_delivered_message_id": "921", "last_delivered_at": 1796045134000, "last_read_message_id": "921", "last_read_at": 1796045134000 }
+
+GET /api/v1/contracts/24/messages?limit=50
+→ data.receipts.partner: { "participant_id": "34", "role": "pilot", "last_read_message_id": "921", … }</div>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقل جديد</span><span class="change-title">عدد غير المقروء في قائمة المحادثات</span></div>
+      <p><strong>ما الجديد:</strong> كل عنصر في <span class="path">GET /api/v1/messages/conversations</span> يحمل <span class="code">unread_count</span>: عدد صحيح ≥ 0، هو رسائل الطرف الآخر غير المحذوفة التي معرّفها أكبر من علامة قراءتك. رسائلك أنت لا تُحسب. يصبح 0 قبل أول رسالة.</p>
+      <p><strong>المطلوب:</strong> اعرضه كشارة في قائمة المحادثات. بعد إيصال <span class="code">read</span> ينزل العدد في الطلب التالي، أو حدّثه محليًا عند وصول <span class="code">conversation.receipt.updated</span> الخاص بك.</p>
+      <div class="code-block">GET /api/v1/messages/conversations
+
+{ "data": [ { "contract_id": 24, "realtime_channel": "messages.12.34", "last_message": "…", "unread_count": 3, … } ] }</div>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">مسار جديد</span><span class="change-title">حذف رسالتك</span></div>
+      <p><span class="path">DELETE /api/v1/contracts/{contract}/messages/{message}</span> — لا body. <span class="code">message</span> عدد صحيح مطلوب. يحذف المرسل فقط رسالته؛ غيره يأخذ <span class="code">403</span>، والرسالة من محادثة أخرى <span class="code">404</span>. الحذف مكرر آمن: حذف رسالة محذوفة يعيد العلامة نفسها. الحد: 30 طلبًا في الدقيقة.</p>
+      <p><strong>الاستجابة:</strong> الرسالة كعلامة حذف (كما في البطاقة الأولى). وعلى القناة يصل حدث جديد <span class="code">message.deleted</span> للطرفين؛ حوّل الرسالة المحلية بالمعرّف نفسه إلى علامة حذف.</p>
+      <div class="code-block">DELETE /api/v1/contracts/24/messages/921
+Authorization: Bearer {sanctum_token}
+Accept: application/json
+
+{
+  "success": true,
+  "message": "Message deleted.",
+  "data": { "id": "921", "senderId": "12", "receiverId": "34", "text": "", "type": "file", "mediaUrl": "", "deleted": true, "fileName": "", "fileSize": null, "deletedAt": 1796045134000, … },
+  "errors": null
+}
+
+Event: message.deleted
+Payload: { "message_id": "921", "deleted_at": 1796045134000 }</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">إصلاح</span><span class="change-title">حدث المرفق أصبح يحمل المرفق</span></div>
+      <p><strong>ما تغيّر:</strong> قبل هذا الإصلاح، كان <span class="code">message.created</span> لرسالة صورة أو ملف يصل بـ<span class="code">mediaUrl</span> و<span class="code">fileName</span> و<span class="code">mimeType</span> فارغة. الآن يصل كاملًا. إذا كنت تعيد جلب السجل لكل رسالة مرفق كحل مؤقت، يمكنك إيقافه.</p>
+      <p><strong>تذكير:</strong> <span class="code">mediaUrl</span> صالح خمس دقائق من لحظة نشر الحدث. إذا تأخر فتح المرفق، اطلب رابطًا جديدًا من <span class="path">GET /api/v1/contracts/{contract}/messages/{message}/media</span>.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">ملخص القناة</span><span class="change-title">الأحداث الثلاثة على private-messages.{companyId}.{pilotId}</span></div>
+      <ol>
+        <li><span class="code">message.created</span> — <span class="code">{ "message": {…} }</span>. ادمج بحسب <span class="code">message.id</span>.</li>
+        <li><span class="code">message.deleted</span> — <span class="code">{ "message_id", "deleted_at" }</span>. حوّل الرسالة إلى علامة حذف.</li>
+        <li><span class="code">conversation.receipt.updated</span> — علامات أحد الطرفين. حدّث علامات «وصلت/قُرئت» أو عدد غير المقروء.</li>
+      </ol>
+      <p>قد يصل الحدث أكثر من مرة عند إعادة المحاولة؛ كل الأحداث آمنة للتكرار. سجل API يبقى المرجع بعد أي انقطاع.</p>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-11-30 — إرسال متتالٍ آمن من التكرار: <span class="code">client_id</span></h2>
+    <p class="section-sub">إضافة اختيارية بالكامل: التطبيق القديم الذي لا يرسل <span class="code">client_id</span> يعمل كما هو. الغرض أن تعرض الرسالة فور كتابتها وترسل التالية دون انتظار، ثم تعيد المحاولة عند فشل الشبكة بلا خوف من أن تصل الرسالة مرتين.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">معامل جديد اختياري</span><span class="change-title"><span class="code">client_id</span> في إرسال الرسالة</span></div>
+      <p><strong>ما الجديد:</strong> <span class="path">POST /api/v1/contracts/{contract}/messages</span> يقبل الحقل <span class="code">client_id</span>. وكل رسالة في الاستجابة وفي الحدث <span class="code">message.created</span> وفي سجل الرسائل تحمل الآن الحقل <span class="code">clientId</span>: القيمة التي أرسلتها، أو <span class="code">null</span> للرسائل التي أُرسلت بدونها.</p>
+      <p><strong>ما تغيّر في القديم:</strong> لا شيء يتعطل. الحقل الجديد <span class="code">clientId</span> إضافة في كل كائن رسالة؛ تجاهله إن لم تحتجه.</p>
+      <ul>
+        <li><span class="code">client_id</span> — اختياري. UUID صالح (مثل <span class="code">3f2b8c1e-5d4a-4c1b-9a7e-0d6f2b8c1e5d</span>)، يولّده التطبيق لكل رسالة مرة واحدة. قيمة غير صالحة تعطي <span class="code">422</span>.</li>
+        <li>إرسال <strong>القيمة نفسها مرة ثانية</strong> من الحساب نفسه في المحادثة نفسها يعيد الرسالة المخزّنة أولًا بالحالة <span class="code">201</span> نفسها، بدون رسالة جديدة ولا حدث جديد ولا مرفق مكرر. إن كانت الرسالة قد حُذفت بعدها تعود كعلامة حذف.</li>
+      </ul>
+      <p><strong>المطلوب من التطبيق:</strong> ولّد UUID جديدًا لكل رسالة جديدة وأرسله مع الطلب. اعرض الرسالة محليًا بحالة «جارٍ الإرسال» فورًا، وأبقِ مربع الكتابة متاحًا. أرسل الرسائل بالترتيب واحدة بعد أخرى. عند فشل الشبكة أو انتهاء المهلة أعد المحاولة <strong>بالـ UUID نفسه</strong>؛ هذا آمن حتى لو كان الخادم قد حفظ الرسالة فعلًا. لا تولّد UUID جديدًا لإعادة المحاولة.</p>
+      <p><strong>دمج الصدى:</strong> حين يصل <span class="code">message.created</span> لرسالتك قبل أن يصل رد الطلب، طابقه بالرسالة المحلية عبر <span class="code">clientId</span> بدل <span class="code">id</span> (لأن <span class="code">id</span> لا تعرفه بعد)، فتستبدل الرسالة المحلية دون أن تظهر مرتين. بعدها ادمج بحسب <span class="code">id</span> كما في الأقسام السابقة.</p>
+      <p><strong>الفائدة للمستخدم:</strong> الرسالة تظهر لحظة الضغط على إرسال، ويكتب المستخدم الرسالة التالية دون أن يُقفل أمامه شيء، ولا تتكرر رسالة لأن الشبكة ضعيفة.</p>
+      <div class="code-block">POST /api/v1/contracts/24/messages
+Authorization: Bearer {sanctum_token}
+Accept: application/json
+Content-Type: multipart/form-data
+
+client_id=3f2b8c1e-5d4a-4c1b-9a7e-0d6f2b8c1e5d
+text=Arrived at the site.
+
+{
+  "success": true,
+  "message": "Message sent.",
+  "data": {
+    "id": "921",
+    "clientId": "3f2b8c1e-5d4a-4c1b-9a7e-0d6f2b8c1e5d",
+    "senderId": "12",
+    "receiverId": "34",
+    "text": "Arrived at the site.",
+    "type": "text",
+    …
+  },
+  "errors": null
+}
+
+# الطلب نفسه مرة ثانية (إعادة محاولة): الاستجابة نفسها، id = 921، ولا رسالة جديدة.
+
+Event: message.created
+Payload: { "message": { "id": "921", "clientId": "3f2b8c1e-5d4a-4c1b-9a7e-0d6f2b8c1e5d", … } }</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-12-01 — التمويل عند ضياع الاستجابة: استعادة نفس المحاولة بأمان</h2>
+    <p class="section-sub">رد على ملاحظة «ضاع رد <span class="code">/fund</span> والتطبيق لا يعرف ما حدث». كل ما يلي إضافات اختيارية؛ الطلبات الحالية تعمل كما هي. الفكرة: التطبيق يولّد مفتاحًا لكل محاولة دفع، فإذا ضاع الرد يستطيع أن يسأل عن النتيجة، أو أن يعيد الطلب نفسه، دون أن تُنشأ دفعتان ودون أن يعلق.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">معامل جديد اختياري</span><span class="change-title"><span class="code">idempotency_key</span> في <span class="code">/fund</span></span></div>
+      <p><strong>ما الجديد:</strong> <span class="path">POST /api/v1/company/contracts/{contract}/fund</span> يقبل مفتاحًا من التطبيق، إما في الجسم <span class="code">idempotency_key</span> أو في الترويسة <span class="code">Idempotency-Key</span>. طريقتان لنفس الشيء؛ اختر الأنسب لك.</p>
+      <ul>
+        <li>اختياري. نص من 8 إلى 120 حرفًا (يُنصح بـ UUID يولّده التطبيق لكل محاولة دفع جديدة). قيمة أقصر أو أطول تعطي <span class="code">422</span>.</li>
+        <li>المفتاح خاص بالعقد: استعماله في عقد آخر أو من شركة أخرى لا يتقاطع مع هذا العقد ولا يكشف شيئًا عنه.</li>
+        <li><strong>إعادة الطلب بالمفتاح نفسه</strong> تعيد المحاولة التي بدأها الطلب الأول (نفس <span class="code">payment.id</span>)، ولا تنشئ محاولة جديدة ولا تحتاج <span class="code">quote_reference</span> ولا <span class="code">method</span>. وتُجاب حتى لو تغيّرت حالة العقد بعدها، فإذا نجح الدفع فعلًا يأتيك <span class="code">payment.status: "succeeded"</span> بدل خطأ «العقد ليس في حالة تسمح بالتمويل».</li>
+        <li>ما دامت المحاولة <span class="code">pending</span> يعيد الرد <span class="code">payment.client_action</span> من جديد: رابط صفحة Stripe نفسها إن كانت <span class="code">method: "redirect"</span>، أو توكن نموذج البطاقة نفسه إن كانت داخل التطبيق. لا تُنشأ جلسة ثانية.</li>
+        <li>إعادة الطلب بالمفتاح نفسه لكن بجسم مختلف (<span class="code">quote_reference</span> أو <span class="code">method</span> آخر) <strong>تتجاهل الجسم الجديد</strong> وتعيد الرد الأصلي. لتغيير الطريقة أو السعر ابدأ محاولة جديدة بمفتاح جديد بعد أن تنتهي الحالية.</li>
+        <li>بدون مفتاح: إذا كانت المحاولة المعلّقة من النوع الآخر عمّا تطلبه (بدأتها بنموذج البطاقة داخل التطبيق وتعيد بـ <span class="code">method: "redirect"</span>، أو العكس) فلا يمكن فتحها بالطريقة الأخرى، ويرد الخادم <span class="code">422</span> بأن محاولة ما زالت معلّقة. أعد الطلب بالطريقة نفسها التي بدأتها بها.</li>
+      </ul>
+      <p><strong>الفائدة للمستخدم:</strong> لا يُخصم مرتين، ولا يبقى عالقًا أمام رسالة «المحاولة لا تزال معلّقة» لأن الرد ضاع.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">مسار جديد</span><span class="change-title">معرفة نتيجة محاولة قديمة بدون <span class="code">attempt_id</span></span></div>
+      <p><span class="path">GET /api/v1/company/contracts/{contract}/collect</span> مع Bearer token. الرد: <span class="code">data.attempts[]</span> بالشكل نفسه لكائن <span class="code">payment</span> في رد <span class="code">/fund</span>.</p>
+      <ul>
+        <li><span class="code">idempotency_key</span> (اختياري، 8–120 حرفًا): يعيد المحاولة التي بدأها ذلك المفتاح فقط. <strong>مصفوفة فارغة</strong> تعني أن الطلب لم يصل ولم يُسجَّل شيء، فأعد إرساله بالمفتاح نفسه بأمان.</li>
+        <li>بدون المفتاح: آخر 10 محاولات على العقد، الأحدث أولًا.</li>
+        <li>الأخطاء: <span class="code">403</span> إن لم تكن شركة هذا العقد، <span class="code">422</span> لمفتاح بطول غير صالح.</li>
+      </ul>
+      <p>الاستطلاع القديم <span class="path">GET …/collect/{attempt}</span> يعمل كما هو.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقلان جديدان</span><span class="change-title"><span class="code">final</span> و<span class="code">retry_allowed</span> في كل محاولة</span></div>
+      <ul>
+        <li><span class="code">final</span> — <span class="code">true</span> إذا انتهت المحاولة نهائيًا (<span class="code">succeeded</span> أو <span class="code">failed</span> أو <span class="code">cancelled</span>). لا تستطلعها بعد ذلك.</li>
+        <li><span class="code">retry_allowed</span> — <span class="code">true</span> إذا كان مسموحًا ببدء محاولة جديدة بعدها (<span class="code">failed</span> أو <span class="code">cancelled</span>). في <span class="code">pending</span> و<span class="code">uncertain</span> تكون <span class="code">false</span>: انتظر نتيجتها، فقد يكون المبلغ قد خُصم.</li>
+      </ul>
+      <p>الحقلان موجودان أيضًا في رد <span class="code">/fund</span> و<span class="code">/collect</span> و<span class="code">GET …/collect/{attempt}</span>.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">تصحيح سلوك</span><span class="change-title">جلسة Stripe التي انتهت صلاحيتها لم تعد تعلّق العقد</span></div>
+      <p><strong>ما تغيّر في القديم:</strong> جلسة الدفع المستضافة (<span class="code">method: "redirect"</span>) تنتهي بعد 24 ساعة. كانت المحاولة تبقى <span class="code">pending</span> إلى الأبد، وإعادة الطلب ترد برسالة «تواصل مع الدعم»، ولا يمكن بدء محاولة جديدة. الآن، عند أي سؤال عن المحاولة (إعادة <span class="code">/fund</span> أو الاستعلام أعلاه) إذا أكد المزوّد انتهاء الجلسة دون دفع تصير المحاولة <span class="code">status: "cancelled"</span> مع <span class="code">final: true</span> و<span class="code">retry_allowed: true</span>.</p>
+      <p><strong>المطلوب من التطبيق:</strong> عند <span class="code">retry_allowed: true</span> اطلب عرض سعر جديدًا <span class="path">POST …/quote</span> ثم <span class="path">POST …/fund</span> <strong>بمفتاح جديد</strong>. لا تعِد استعمال مفتاح محاولة انتهت؛ سيعيد لك المحاولة المنتهية نفسها.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">الخوارزمية الموصى بها</span><span class="change-title">ماذا يفعل التطبيق إذا ضاع الرد</span></div>
+      <ol>
+        <li>قبل أول <span class="code">POST /fund</span> ولّد مفتاحًا (UUID) واحفظه محليًا مع العقد.</li>
+        <li>أرسل الطلب بالمفتاح. إن وصل الرد فاستمر كالمعتاد.</li>
+        <li>إن ضاع الرد أو انتهت المهلة: أعد <span class="code">POST /fund</span> بالمفتاح نفسه (لا تُنشئ مفتاحًا جديدًا). تحصل على المحاولة نفسها و<span class="code">client_action</span> نفسه إن كانت معلّقة.</li>
+        <li>بديل لمن يريد القراءة فقط: <span class="code">GET …/collect?idempotency_key=…</span>. المصفوفة الفارغة تعني أنه لم يحدث شيء.</li>
+        <li><span class="code">pending</span>/<span class="code">uncertain</span>: استمر بالاستطلاع. <span class="code">succeeded</span>: العقد صار <span class="code">active</span>. <span class="code">failed</span>/<span class="code">cancelled</span> مع <span class="code">retry_allowed</span>: ابدأ من جديد بعرض سعر ومفتاح جديدين.</li>
+      </ol>
+      <div class="code-block">POST /api/v1/company/contracts/24/fund
+Authorization: Bearer {sanctum_token}
+Idempotency-Key: e2b4c6d8-1f3a-4b5c-8d7e-9a0b1c2d3e4f
+Content-Type: application/json
+
+{ "quote_reference": "45a59bca-…", "method": "redirect" }
+
+# الرد ضاع. نعيد بالمفتاح نفسه، دون quote_reference:
+POST /api/v1/company/contracts/24/fund
+Idempotency-Key: e2b4c6d8-1f3a-4b5c-8d7e-9a0b1c2d3e4f
+
+{ "success": true, "data": { "status": "accepted", "payment": {
+    "id": 60, "status": "pending", "final": false, "retry_allowed": false,
+    "client_action": { "type": "redirect", "token": "https://checkout.stripe.com/c/pay/cs_test_…" } } } }
+
+GET /api/v1/company/contracts/24/collect?idempotency_key=e2b4c6d8-1f3a-4b5c-8d7e-9a0b1c2d3e4f
+{ "success": true, "data": { "attempts": [ { "id": 60, "status": "cancelled", "final": true, "retry_allowed": true, … } ] } }</div>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مسار التحصيل الثاني</span><span class="change-title">الأمر نفسه ينطبق على <span class="code">POST …/collect</span></span></div>
+      <p>مفتاح <span class="code">idempotency_key</span> في <span class="path">POST …/collect</span> (موجود سابقًا) صار خاصًا بالعقد أيضًا، وإعادة الطلب به تعيد <span class="code">client_action</span> للمحاولة المعلّقة، كما في <span class="code">/fund</span>. لا يلزم تغيير أي طلب حالي.</p>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-12-01 — أحداث العقد داخل المحادثة: <span class="code">event</span></h2>
+    <p>صارت مراحل حياة العقد تظهر كأسطر داخل المحادثة المشتركة بين الشركة والطيار: عُرض عقد، وُقِّع، تمّ تمويله، بدأ العمل، سُلِّم العمل، طُلب تعديل، اعتُمد العمل، أُلغي أو أُنهي. تصل كأي رسالة عادية، أي في <span class="path">GET /api/v1/contracts/{contract}/messages</span> وفي حدث Pusher <span class="code">message.created</span>، مع حقل جديد واحد.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقل جديد</span><span class="change-title"><span class="code">event</span> في كل رسالة</span></div>
+      <p>كل عنصر في <span class="code">data.messages[]</span> (وفي رد الإرسال والحذف وفي حدث <span class="code">message.created</span>) صار فيه الحقل <span class="code">event</span>:</p>
+      <ul>
+        <li><span class="code">null</span> للرسالة التي كتبها شخص (نص أو صورة أو ملف). لا يتغير شيء فيها.</li>
+        <li>كائن للرسالة التي مصدرها العقد: <span class="code">key</span> (نوع الحدث)، <span class="code">contractId</span> (رقم العقد المعني)، <span class="code">contractTitle</span> (عنوان الوظيفة، قد يكون <span class="code">null</span>).</li>
+      </ul>
+      <p>قيم <span class="code">key</span> الحالية:</p>
+      <ul>
+        <li><span class="code">contract_created</span> — أنشأت الشركة عقدًا وعرضته على الطيار.</li>
+        <li><span class="code">contract_signed</span> — وقّع الطيار العقد.</li>
+        <li><span class="code">contract_declined</span> — رفض الطيار العقد.</li>
+        <li><span class="code">contract_funded</span> — موّلت الشركة العقد وصار المبلغ محجوزًا.</li>
+        <li><span class="code">work_started</span> — بدأ الطيار العمل.</li>
+        <li><span class="code">work_delivered</span> — سلّم الطيار العمل للمراجعة.</li>
+        <li><span class="code">revision_requested</span> — طلبت الشركة تعديلًا.</li>
+        <li><span class="code">work_approved</span> — اعتمدت الشركة العمل واكتمل العقد.</li>
+        <li><span class="code">contract_cancelled</span> — أُلغي العقد.</li>
+        <li><span class="code">contract_terminated</span> — أُنهي العقد أثناء العمل.</li>
+        <li><span class="code">contract_reviewed</span> — ترك أحد الطرفين تقييمًا للعقد. يحمل رابط العقد فقط، <strong>بلا الدرجة ولا التعليق</strong>، فهما يبقيان في التقييم نفسه.</li>
+      </ul>
+      <p><strong>القائمة قابلة للزيادة.</strong> إذا وصلك <span class="code">key</span> لا تعرفه فاعرض <span class="code">text</span> كما هو ولا تفشل.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">ما بقي كما هو</span><span class="change-title">القديم يعمل بلا تعديل</span></div>
+      <ul>
+        <li><span class="code">type</span> يبقى <span class="code">"text"</span> لرسالة الحدث، فلا تنكسر أي قراءة لـ <span class="code">type</span> ضمن <span class="code">text/image/file</span>.</li>
+        <li><span class="code">text</span> فيه جملة إنجليزية مقروءة، مثل <span class="code">Work was delivered for review: “عنوان” (#24)</span>، فالتطبيق الذي لا يعرف <span class="code">event</span> يعرضها رسالة عادية دون أي تعديل.</li>
+        <li>الإيصالات (<span class="code">last_delivered_message_id</span> و<span class="code">last_read_message_id</span>) وعدّاد غير المقروء وترقيم الصفحات بـ <span class="code">before</span> كلها كما هي.</li>
+      </ul>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">المطلوب من التطبيق</span><span class="change-title">لمن يريد أن يعرضها كأسطر نظام</span></div>
+      <ol>
+        <li>إن كان <span class="code">event != null</span> فارسم السطر في منتصف المحادثة (لا فقاعة على أحد الجانبين)، وترجم النص محليًا حسب <span class="code">event.key</span> مع <span class="code">contractTitle</span> و<span class="code">contractId</span>.</li>
+        <li>اجعل السطر رابطًا إلى العقد <span class="code">event.contractId</span>. المحادثة مشتركة بين كل عقود الطرفين، فهذا الحقل هو ما يحدد أي عقد يخص الحدث.</li>
+        <li><strong>لا تعتبر <span class="code">senderId</span> كاتبًا للحدث.</strong> هو الطرف الذي فعل الإجراء إن كان أحد الطرفين، وإلا (تأكيد دفع من المزوّد أو قرار إداري) فهو الشركة كبديل. لا يظهر اسم أحد في النص.</li>
+        <li>لا تعرض علامات التسليم والقراءة ولا زر الحذف على الحدث.</li>
+      </ol>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">سلوك مهم</span><span class="change-title">كيف تتصرف أحداث العقد</span></div>
+      <ul>
+        <li><strong>تُحسب غير مقروءة للطرف الآخر</strong> (<span class="code">unread_count</span> في <span class="path">GET /api/v1/messages/conversations</span>)، ولا تُحسب لمن فعل الإجراء.</li>
+        <li><strong>تصل لحظيًا</strong> بحدث <span class="code">message.created</span> نفسه، بالشكل نفسه.</li>
+        <li><strong>لا تُحذف:</strong> <span class="path">DELETE /api/v1/contracts/{contract}/messages/{message}</span> على حدث يرد <span class="code">403</span> لأي طرف.</li>
+        <li><strong>سبب الإلغاء أو الرفض لا يُنسخ</strong> إلى المحادثة، فقد يكون موجهًا لطرف واحد.</li>
+        <li>في قائمة المحادثات <span class="path">GET /api/v1/messages/conversations</span> كل عنصر فيه حقل جديد <span class="code">last_message_event</span> بنفس شكل <span class="code">event</span> (أو <span class="code">null</span> إن كانت آخر رسالة كتبها شخص). <span class="code">last_message</span> يبقى جملة الحدث الإنجليزية لمن لا يعرف الحقل الجديد، فاستعمل <span class="code">last_message_event</span> لتترجم المعاينة محليًا.</li>
+      </ul>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مثال</span><span class="change-title">رسالة عادية وحدث في الرد نفسه</span></div>
+      <div class="code-block">GET /api/v1/contracts/24/messages
+Authorization: Bearer {sanctum_token}
+
+{ "success": true, "data": { "messages": [
+  { "id": "310", "senderId": "7", "type": "text",
+    "text": "A contract was offered: “Roof survey” (#24)",
+    "event": { "key": "contract_created", "contractId": 24, "contractTitle": "Roof survey" },
+    "deleted": false, … },
+  { "id": "311", "senderId": "9", "type": "text", "text": "تمام، سأوقّع اليوم",
+    "event": null, "deleted": false, … },
+  { "id": "312", "senderId": "9", "type": "text",
+    "text": "The contract was signed: “Roof survey” (#24)",
+    "event": { "key": "contract_signed", "contractId": 24, "contractTitle": "Roof survey" },
+    "deleted": false, … } ] } }
+
+DELETE /api/v1/contracts/24/messages/310   →   403  { "success": false, "message": "Contract events cannot be deleted." }</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-12-03 — محرّك الاستحقاقات: ظهور الوظائف حسب الخطة، وحصص شهرية، و<span class="code">usage</span></h2>
+    <p>صارت الخطة تحكم ما يراه الطيار من وظائف، وكم ملفًا تفتحه الشركة في الشهر. كل ذلك يُضبط من لوحة الأدمن لكل خطة، دون إصدار جديد للتطبيق. <strong>كل الحدود الجديدة تُسلَّم مطفأة</strong> (بلا تأخير وبلا سقف) إلى أن يقرر العمل أرقام الخطة المجانية، فلا يتغير سلوك أي حساب اليوم.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">ثلاثة حدود تُضبط من الخطة</span></div>
+      <ul>
+        <li><span class="code">job_visibility_delay_hours</span> (الطيار): ساعات يجب أن تمر على نشر الوظيفة قبل أن تظهر لهذا الطيار. الافتراضي <span class="code">0</span> (فورًا). خطة بقيمة أقل تعطي صاحبها وصولًا مبكرًا.</li>
+        <li><span class="code">max_visible_jobs</span> (الطيار): أقصى عدد وظائف تحمله قائمة <span class="path">GET /api/v1/jobs</span> بعد كل الفلاتر. الافتراضي بلا سقف.</li>
+        <li><span class="code">max_pilot_profile_views_per_month</span> (الشركة): عدد ملفات الطيارين المختلفة التي تفتحها الشركة في الشهر التقويمي (UTC). فتح الملف نفسه مجددًا لا يُحسب. <strong>لا يوجد endpoint يستهلكه بعد</strong>، وسيُفعَّل مع دليل الطيارين.</li>
+      </ul>
+      <p>القيم: عدد صحيح <span class="code">≥ 0</span>، والسالب أو الغياب في الخطة يعني «بلا حد» (إلا التأخير، فالغياب يعني صفرًا).</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقل جديد</span><span class="change-title"><span class="code">usage</span> في <span class="path">GET /api/v1/subscription/entitlements</span></span></div>
+      <p>صار الرد فيه <span class="code">usage</span> إلى جانب <span class="code">limits</span> و<span class="code">features</span> (كلاهما كما كان، و<span class="code">limits</span> يضم الآن المفاتيح الثلاثة الجديدة). يظهر في <span class="code">usage</span> ما يخص دور المستخدم فقط:</p>
+      <ul>
+        <li><span class="code">kind</span>: <span class="code">concurrency</span> أو <span class="code">quota</span> أو <span class="code">window</span>.</li>
+        <li><span class="code">limit</span>: الحد، أو <span class="code">null</span> إن لم يوجد.</li>
+        <li><span class="code">used</span> و<span class="code">remaining</span>: لـ <span class="code">concurrency</span> و<span class="code">quota</span> فقط (<span class="code">remaining = null</span> إن لم يوجد حد).</li>
+        <li><span class="code">resets_at</span>: لـ <span class="code">quota</span> فقط، بتوقيت UTC، وهو أول الشهر القادم.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقل جديد</span><span class="change-title"><span class="code">meta.hidden_by_plan</span> في قائمة الوظائف</span></div>
+      <p>إن قصّت خطة الطيار القائمة عن سقفها، فيها <span class="code">meta.hidden_by_plan</span>: عدد الوظائف المطابقة التي أخفتها الخطة. اعرضه كـ«N وظيفة إضافية في خطة أعلى». لا يوجد الحقل إذا لم يُخفَ شيء. <span class="code">meta.total</span> يعدّ ما يظهر فقط.</p>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيّر في القديم</span><span class="change-title">وظيفة داخل نافذة التأخير لا وجود لها عند الطيار</span></div>
+      <ul>
+        <li><span class="path">GET /api/v1/jobs/{job}</span> يرد <span class="code">404</span> لطيار لم تفتح خطته الوظيفة بعد، كالمسودة تمامًا.</li>
+        <li><span class="path">POST /api/v1/jobs/{job}/apply</span> يرد <span class="code">422</span> برمز <span class="code">SUBSCRIPTION_LIMIT_REACHED</span> لوظيفة لم تفتحها خطته.</li>
+        <li>فلاتر الوظائف وعدّاداتها (<span class="code">facets</span>) تحسب ما يظهر للطيار فقط.</li>
+        <li>كله <strong>لا يغيّر شيئًا حتى يُضبط حدّ في خطة أو في الإعداد</strong>، لأن الافتراضي مطفأ.</li>
+      </ul>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">رد الرفض</span><span class="change-title">معلومات إضافية في <span class="code">errors</span></span></div>
+      <p>كل رفض بسبب حدّ (<span class="code">SUBSCRIPTION_LIMIT_REACHED</span>) صار يحمل، إلى جانب <span class="code">error_code</span> ونص الحقل المعتاد: <span class="code">entitlement</span> (اسم الحد) و<span class="code">limit</span> و<span class="code">used</span>، وللحصص الشهرية <span class="code">resets_at</span>. استعملها لعرض «10 من 10، تتجدد في 1 يناير» دون تحليل نص. الرفض بسبب ميزة (<span class="code">SUBSCRIPTION_FEATURE_UNAVAILABLE</span>) صار يحمل <span class="code">feature</span>.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">المطلوب من التطبيق</span><span class="change-title">ما يلزم وما لا يلزم</span></div>
+      <ol>
+        <li>لا شيء إلزامي: كل الحقول إضافية، ولا يتغير أي طلب.</li>
+        <li>اعرض <span class="code">usage</span> في شاشة الخطة، و<span class="code">meta.hidden_by_plan</span> أسفل قائمة الوظائف.</li>
+        <li>عامل <span class="code">404</span> على <span class="path">GET /jobs/{job}</span> كوظيفة لم تعد متاحة، لا كخطأ.</li>
+      </ol>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مثال</span><span class="change-title">طيار خطته: تأخير 24 ساعة وسقف وظيفة واحدة</span></div>
+      <div class="code-block">GET /api/v1/jobs
+Authorization: Bearer {sanctum_token}
+
+{ "success": true, "data": [ { "id": 62, "title": "Roof survey", … } ],
+  "meta": { "current_page": 1, "per_page": 15, "total": 1, "last_page": 1, "hidden_by_plan": 18 } }
+
+GET /api/v1/jobs/101      →   404   (نُشرت قبل أقل من 24 ساعة)
+
+POST /api/v1/jobs/101/apply   →   422
+{ "success": false, "message": "The given data was invalid.",
+  "errors": { "job_posting": ["This job is not open to your plan yet. Upgrade your plan for early access."],
+              "entitlement": ["job_visibility_delay_hours"], "limit": ["24"], "used": ["0"],
+              "error_code": ["SUBSCRIPTION_LIMIT_REACHED"] } }
+
+GET /api/v1/subscription/entitlements   (شركة)
+{ "data": { "usage": {
+    "max_active_job_postings_per_company": { "kind": "concurrency", "limit": 5, "used": 5, "remaining": 0 },
+    "max_pilot_profile_views_per_month": { "kind": "quota", "limit": null, "used": 0, "remaining": null,
+                                           "resets_at": "2027-01-01T00:00:00Z" } } } }</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-12-03 — دليل الطيارين للشركات، والدعوة للتقديم، وملف الشركة للطيار بعد عقد مكتمل</h2>
+    <p>صار للشركة دليل تتصفح فيه الطيارين وتبحث، وتدعو طيارًا للتقديم على وظيفة منشورة. <strong>لا يوجد دليل شركات</strong>: لا قائمة ولا بحث ولا مسار يعيد شركات للطيار، فلا تبنِ له شاشة. ملف الشركة الكامل ومراجعاتها يفتحان للطيار فقط بعد عقد مكتمل بينهما.</p>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title"><span class="method m-get">GET</span> <span class="path">/api/v1/company/pilots</span></span></div>
+      <p>قائمة بطاقات الطيارين. للشركة فقط. يظهر الطيار فيها إذا كان حسابه <span class="code">active</span> ولم يخفِ نفسه ولم يخفه الأدمن.</p>
+      <ul>
+        <li><span class="code">search</span>: نص حر في الاسم والنبذة والمدن (حتى 100 حرف).</li>
+        <li><span class="code">country</span> و<span class="code">state</span> و<span class="code">city</span>: مناطق العمل أو الموقع الحالي.</li>
+        <li><span class="code">min_experience_years</span>: <span class="code">0</span> إلى <span class="code">80</span>.</li>
+        <li><span class="code">sort</span>: <span class="code">top_rated</span> (الافتراضي، وغير المقيَّم أخيرًا) أو <span class="code">most_missions</span> أو <span class="code">newest</span>.</li>
+        <li><span class="code">per_page</span> (الافتراضي والحد الأقصى من إعدادات الترقيم) و<span class="code">page</span>.</li>
+        <li><strong>فلاتر متقدمة</strong> تحتاج ميزة <span class="code">advanced_pilot_filters</span> في الخطة: <span class="code">capabilities[]</span> (من قيم <span class="code">DroneCapability</span>) و<span class="code">license_types[]</span> (رخصة سارية من النوع) و<span class="code">min_rating</span> (<span class="code">0</span> إلى <span class="code">5</span>). بدونها يرد <span class="code">422</span> برمز <span class="code">SUBSCRIPTION_FEATURE_UNAVAILABLE</span> و<span class="code">errors.feature</span>.</li>
+      </ul>
+      <p>شكل البطاقة ثابت: <span class="code">id</span> و<span class="code">name</span> و<span class="code">profile_photo</span> و<span class="code">location</span> و<span class="code">experience_years</span> و<span class="code">languages</span> و<span class="code">capabilities</span> و<span class="code">license_types</span> (أنواع فقط، لا أرقام) و<span class="code">rating</span> (<span class="code">average</span> نص بخانتين أو <span class="code">null</span>، و<span class="code">count</span>) و<span class="code">completed_contracts</span>. لا بريد ولا هاتف ولا أرقام رخص.</p>
+      <p><strong>خطة بلا ميزة <span class="code">pilot_directory</span></strong> ترى أول 5 نتائج فقط، ويحمل <span class="code">meta.hidden_by_plan</span> عدد الباقي (الحقل غائب إن لم يُخفَ شيء). العدد من إعداد المنصة، ولا يحتاج إصدارًا جديدًا.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title"><span class="method m-get">GET</span> <span class="path">/api/v1/company/pilots/facets</span></span></div>
+      <p>خيارات الفلاتر: <span class="code">capabilities</span> و<span class="code">license_types</span> و<span class="code">sorts</span>. استعملها لبناء عناصر التحكم بدل تثبيتها في التطبيق.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title"><span class="method m-post">POST</span> <span class="path">/api/v1/company/pilots/{pilotProfile}/invitations</span></span></div>
+      <p>دعوة طيار للتقديم على وظيفة منشورة. تحتاج ميزة <span class="code">invite_pilot</span>.</p>
+      <ul>
+        <li><span class="code">job_posting_id</span> (مطلوب): وظيفة الشركة نفسها وحالتها <span class="code">published</span>. وظيفة شركة أخرى ترد <span class="code">404</span>، والمسودة <span class="code">422</span>.</li>
+        <li><span class="code">message</span> (اختياري): حتى 500 حرف.</li>
+        <li>دعوة واحدة لكل طيار لكل وظيفة، والتكرار <span class="code">422</span> ولا يستهلك من حصة الملفات.</li>
+        <li>يصل الطيار إشعار جديد <span class="code">job_invitation</span>، و<span class="code">related_type</span> فيه <span class="code">job_posting</span> و<span class="code">related_id</span> هو رقم الوظيفة، فافتح تفاصيلها.</li>
+      </ul>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيّر في القديم</span><span class="change-title"><span class="path">GET /company/pilots/{id}</span> وحصة الملفات</span></div>
+      <ul>
+        <li>كان يُرفض (<span class="code">403</span>) إلا لمن تقدّم لوظيفة الشركة. الآن يُفتح أيضًا لطيار ظاهر في الدليل، <strong>ويُحسب من حصة <span class="code">max_pilot_profile_views_per_month</span></strong> لتلك الخطة (طيار مختلف في الشهر، وإعادة فتح الطيار نفسه مجانية). المتقدمون على وظائف الشركة لا يُحسبون.</li>
+        <li>عند استنفاد الحصة: <span class="code">422</span> برمز <span class="code">SUBSCRIPTION_LIMIT_REACHED</span> و<span class="code">errors.limit</span> و<span class="code">errors.used</span> و<span class="code">errors.resets_at</span>.</li>
+        <li><span class="path">…/credentials</span> و<span class="path">…/drones</span> لا تُفتح لطيار من الدليل قبل فتح ملفه (<span class="code">403</span>)، حتى لا تُستعمل للالتفاف على الحصة.</li>
+        <li>طيار أوقف ظهوره أو أخفاه الأدمن يبقى <span class="code">403</span> لمن لم يتقدّم عند الشركة.</li>
+      </ul>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيّر في القديم</span><span class="change-title">الشركة كبطاقة للطيار، وملفها بعد عقد مكتمل</span></div>
+      <ul>
+        <li><span class="path">GET /api/v1/jobs/{job}</span>: كتلة <span class="code">company</span> صارت بطاقة: <span class="code">company_name</span> و<span class="code">industry_type</span> و<span class="code">city</span> و<span class="code">state</span> و<span class="code">country</span> و<span class="code">profile_photo</span> و<span class="code">verified</span> و<span class="code">rating</span>. <strong>اختفت <span class="code">description</span> و<span class="code">address</span> و<span class="code">website</span> وقائمة المناطق</strong> إلا لطيار أنجز عقدًا مكتملًا مع الشركة.</li>
+        <li><span class="path">GET /api/v1/companies/{companyProfile}/reviews</span>: كانت مفتوحة لكل مستخدم مسجّل. الآن للطيار صاحب عقد مكتمل مع الشركة، وللشركة نفسها، وللأدمن. غيرهم <span class="code">403</span> برمز <span class="code">COMPANY_PROFILE_REQUIRES_COMPLETED_CONTRACT</span>. أما <span class="path">/pilots/{pilotProfile}/reviews</span> فبلا تغيير.</li>
+        <li>متوسط تقييم الشركة وعدده يبقيان ظاهرين في بطاقة الوظيفة.</li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title"><span class="method m-get">GET</span> <span class="path">/api/v1/pilot/companies/{companyProfile}</span></span></div>
+      <p>ملف الشركة للطيار. <strong>الشرط:</strong> عقد بينهما حالته <span class="code">completed</span> ولم تُستردَّ دفعته كاملة. وإلا <span class="code">403</span> برمز <span class="code">COMPANY_PROFILE_REQUIRES_COMPLETED_CONTRACT</span>. العقود الجارية والملغاة والمنتهية لا تكفي.</p>
+      <p>الرد: <span class="code">id</span> و<span class="code">company_name</span> و<span class="code">industry_type</span> و<span class="code">description</span> و<span class="code">country</span> و<span class="code">state</span> و<span class="code">city</span> و<span class="code">profile_photo</span> و<span class="code">verified</span> و<span class="code">rating</span>. لا عنوان تفصيلي ولا موقع إلكتروني. <strong>لا يوجد endpoint لقائمة الشركات</strong>، فالوصول إليه من اسم الشركة في عقد مكتمل فقط.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">حقل جديد</span><span class="change-title"><span class="code">directory_visible</span> في <span class="path">PATCH /api/v1/pilot/profile</span></span></div>
+      <p>منطقي، الافتراضي <span class="code">true</span>. يوقف به الطيار ظهوره في الدليل. الأدمن يستطيع إخفاء طيار من جهته، وهذا لا يرفعه الطيار بنفسه. الحقول الجديدة في ملف الطيار (<span class="code">rating_average</span> و<span class="code">rating_count</span> و<span class="code">completed_contracts_count</span> و<span class="code">capabilities</span> و<span class="code">directory_visible</span>) إضافية ولا تكسر قراءة سابقة.</p>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">المطلوب من التطبيق</span><span class="change-title">للشركة وللطيار</span></div>
+      <ol>
+        <li><strong>الشركة:</strong> شاشة دليل بالفلاتر أعلاه، وتعامل مع <span class="code">meta.hidden_by_plan</span> كرابط ترقية، ومع <span class="code">SUBSCRIPTION_FEATURE_UNAVAILABLE</span> بقفل الفلتر لا بخطأ عام، ومع <span class="code">SUBSCRIPTION_LIMIT_REACHED</span> برسالة «تتجدد في <span class="code">resets_at</span>».</li>
+        <li><strong>الطيار:</strong> مفتاح «أظهرني في الدليل» يرسل <span class="code">directory_visible</span>. رابط اسم الشركة داخل <strong>عقد مكتمل</strong> فقط يفتح <span class="path">/pilot/companies/{id}</span>. لا تبنِ دليل شركات.</li>
+        <li>عامل <span class="code">COMPANY_PROFILE_REQUIRES_COMPLETED_CONTRACT</span> كحالة عادية: اخفِ الرابط ولا تعرض خطأ.</li>
+      </ol>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مثال</span><span class="change-title">بطاقة في الدليل، ورفض ملف شركة</span></div>
+      <div class="code-block">GET /api/v1/company/pilots?search=amman&amp;sort=top_rated
+Authorization: Bearer {sanctum_token}
+
+{ "success": true, "data": [ {
+    "id": 12, "name": "Amira Khalil", "profile_photo": null,
+    "location": { "country": "Jordan", "state": null, "city": "Amman" },
+    "experience_years": 8, "languages": ["ar", "en"],
+    "capabilities": ["lidar", "thermal"], "license_types": ["commercial"],
+    "rating": { "average": "4.50", "count": 6 }, "completed_contracts": 9 } ],
+  "meta": { "current_page": 1, "per_page": 15, "total": 1, "last_page": 1 } }
+
+GET /api/v1/pilot/companies/1     →   403
+{ "success": false, "message": "A company profile is open to you only after you have completed a contract with it.",
+  "errors": { "error_code": ["COMPANY_PROFILE_REQUIRES_COMPLETED_CONTRACT"] } }</div>
+    </div>
+  </section>
+
+  <section class="change-section">
+    <h2>2026-12-03 — إشعارات Push عبر FCM، وتفضيلات الإشعارات، وأنواع إشعارات جديدة</h2>
+    <p>صار الخادم يرسل إشعارات Push إلى أجهزة المستخدم عبر Firebase Cloud Messaging (واجهة HTTP v1)، بعد أن كان يجمع التوكنات فقط. الإرسال <strong>مطفأ افتراضيًا</strong> (<span class="code">PUSH_ENABLED=false</span>) إلى أن يضبط المشغّل بيانات اعتماد Firebase، فلا يتغير شيء قبل ذلك. الإشعار داخل التطبيق (<span class="path">GET /api/v1/notifications</span>) يُكتب دائمًا، والـ Push نسخة ثانية من الحدث نفسه وليس بديلًا عنه.</p>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">المطلوب من التطبيق</span><span class="change-title">ما يجب أن يفعله التطبيق ليصله الـ Push</span></div>
+      <ol>
+        <li>أرسل <span class="code">fcm_token</span> (و<span class="code">apn_token</span> و<span class="code">device_type</span> إن وُجدا) مع <span class="path">POST /auth/login</span> و<span class="path">POST /auth/register/*</span>، كما كان.</li>
+        <li>عند تجديد Firebase للتوكن: <span class="path">POST /fcm-token/refresh</span> بـ <span class="code">old_token</span> و<span class="code">token</span>، كما كان.</li>
+        <li>اطلب إذن الإشعارات من المستخدم، وأنشئ <strong>قنوات إشعار على Android</strong> بمعرّفات الفئات: <span class="code">account</span> و<span class="code">jobs</span> و<span class="code">applications</span> و<span class="code">contracts</span> و<span class="code">payments</span> و<span class="code">subscriptions</span> و<span class="code">messages</span> و<span class="code">reminders</span>. الرسالة تحمل <span class="code">android.notification.channel_id</span> بقيمة الفئة، وبدون القناة قد لا يعرضها Android.</li>
+        <li>عند فتح الإشعار اقرأ <span class="code">data.type</span> و<span class="code">data.related_type</span> و<span class="code">data.related_id</span> وافتح الشاشة المناسبة (جدول القيم أدناه).</li>
+        <li>عند تسجيل الخروج أرسل <span class="code">fcm_token</span> اختياريًا في <span class="path">POST /auth/logout</span>.</li>
+      </ol>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">شكل الرسالة</span><span class="change-title">حقول <span class="code">data</span> في إشعار Firebase</span></div>
+      <p>كل القيم نصوص (شرط FCM). المفاتيح نفسها المخزنة في الإشعار داخل التطبيق:</p>
+      <ul>
+        <li><span class="code">type</span>: نوع الحدث (القائمة أدناه). <span class="code">category</span>: فئته. <span class="code">related_type</span> و<span class="code">related_id</span>: الكيان المراد فتحه. <span class="code">notification_id</span>: معرّف الإشعار المخزن، لتعليمه مقروءًا بـ <span class="path">POST /notifications/{id}/read</span> (غائب في إشعارات الرسائل).</li>
+        <li>عنوان الإشعار ونصه جاهزان للعرض <strong>بالإنجليزية حاليًا</strong>. اعتمد على <span class="code">type</span> إن أردت نصًا محليًا، فلم تُترجم نصوص الإشعارات من الخادم بعد.</li>
+        <li>على iOS: <span class="code">badge</span> = عدد غير المقروء. وللرسائل <span class="code">collapse_key</span> لكل محادثة يستبدل الإشعار القديم بالأحدث.</li>
+      </ul>
+      <p>القيم الجديدة في <span class="code">type</span> و<span class="code">related_type</span>:</p>
+      <ul>
+        <li><span class="code">job_invitation</span> → <span class="code">job_posting</span>: دعتك شركة للتقديم على وظيفة.</li>
+        <li><span class="code">job_matched</span> → <span class="code">job_posting</span>: وظيفة جديدة تطابق مناطقك ومعداتك. في الملخص اليومي يكون <span class="code">related_id</span> غائبًا، فافتح قائمة الوظائف.</li>
+        <li><span class="code">job_reminder</span> → <span class="code">contract</span>: تذكير بعقد (يبدأ غدًا، تأخر البدء، التسليم غدًا، تسليم ينتظر مراجعتك، عقد لم يُموَّل). العنوان يقول أيها.</li>
+        <li><span class="code">job_closing_soon</span> → <span class="code">job_posting</span>: وظيفة تتابعها يُغلق التقديم عليها غدًا.</li>
+        <li><span class="code">message_received</span> → <span class="code">conversation</span>: رسالة جديدة، و<span class="code">related_id</span> هو <span class="code">conversation_id</span> في <span class="path">GET /messages/conversations</span>. <strong>Push فقط، ولا يُخزَّن في قائمة الإشعارات.</strong></li>
+      </ul>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">جديد</span><span class="change-title">تفضيلات الإشعارات</span></div>
+      <p><span class="method m-get">GET</span> <span class="path">/api/v1/notifications/preferences</span> يعيد <span class="code">preferences</span>: كل فئة بقيمة منطقية (الافتراضي <span class="code">true</span>). <span class="method m-patch">PATCH</span> بالمسار نفسه بـ <span class="code">preferences</span> (كائن، فئة واحدة على الأقل، القيم منطقية): الفئات المرسلة تُحفظ والباقي يبقى. فئة غير معروفة أو قيمة غير منطقية ترد <span class="code">422</span>. إيقاف فئة يوقف الـ Push فقط، ويبقى الإشعار في القائمة.</p>
+    </div>
+
+    <div class="change-card additive">
+      <div class="change-head"><span class="badge additive">سلوك الأنواع الجديدة</span><span class="change-title">متى تصلك وكم مرة</span></div>
+      <ul>
+        <li><strong>وظيفة مطابقة:</strong> الفورية لمن خطته فيها ميزة <span class="code">job_alerts</span> (حتى 5 في اليوم)، والباقون وما زاد على الحد يصلهم <strong>ملخص واحد يوميًا</strong> الساعة 08:00 UTC. الملخص لا يذكر إلا وظائف تسمح بها خطتك الآن (حسب تأخير الظهور).</li>
+        <li><strong>التذكيرات:</strong> كل تذكير يصل مرة واحدة فقط لكل عقد.</li>
+        <li><strong>الرسائل:</strong> إشعار واحد لكل محادثة كل دقيقتين، وأحداث العقد داخل المحادثة لا تُرسل Push لأن لكل حدث منها إشعاره.</li>
+      </ul>
+    </div>
+
+    <div class="change-card breaking">
+      <div class="change-head"><span class="badge breaking">تغيّر في القديم</span><span class="change-title">التوكن لحساب واحد ولجلسة واحدة</span></div>
+      <ul>
+        <li>التوكن صار <strong>فريدًا عالميًا</strong>. إذا سجّلتَ توكنًا يملكه حساب آخر انتقل إليك، فلا يصل الهاتف إشعارات من سجّل عليه قبلك. كان فريدًا لكل مستخدم فقط.</li>
+        <li>التوكن المسجّل مع <span class="path">login</span> أو <span class="path">register</span> مرتبط بتلك الجلسة: <strong>تسجيل الخروج أو إلغاء الجلسة (مثل إعادة تعيين كلمة المرور) يحذف الجهاز تلقائيًا</strong>. الخروج من جهاز لا يمس بقية أجهزة المستخدم.</li>
+        <li>التوكن الذي يرفضه Firebase كمنتهٍ أو غير معروف يُحذف عند أول إرسال، فأعد تسجيله عند فتح التطبيق إن غيّر Firebase توكنه.</li>
+        <li>لا يغيّر هذا أي طلب أو رد قائم.</li>
+      </ul>
+    </div>
+
+    <div class="change-card info">
+      <div class="change-head"><span class="badge info">مثال</span><span class="change-title">إشعار رسالة، وتغيير التفضيلات</span></div>
+      <div class="code-block">// ما يصل جهاز الطيار حين تكتب الشركة رسالة (data، كلها نصوص)
+{ "type": "message_received", "category": "messages",
+  "related_type": "conversation", "related_id": "7" }
+// العنوان: اسم المرسل. النص: أول 80 حرفًا. collapse_key: conversation-7
+
+PATCH /api/v1/notifications/preferences
+Authorization: Bearer {sanctum_token}
+{ "preferences": { "jobs": false, "messages": false } }
+
+{ "success": true, "data": { "preferences": {
+    "account": true, "jobs": false, "applications": true, "contracts": true,
+    "payments": true, "subscriptions": true, "messages": false, "reminders": true } } }
+
+PATCH /api/v1/notifications/preferences   { "preferences": { "shouting": true } }   →   422
+{ "errors": { "preferences.shouting": ["Unknown notification category \"shouting\"."] } }</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>أي سؤال أو غموض بأي مسار، تواصل قبل ما تبني عليه.</span>
+    <span class="sig">TOTOTL INTGRX · Backend</span>
+  </footer>
+
+</div>
+
+</body></html>

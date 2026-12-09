@@ -39,7 +39,7 @@ class AuthService {
     String? fcmToken;
 
     try {
-      fcmToken = await messaging.getToken();
+      fcmToken = await messaging.getToken().timeout(const Duration(seconds: 4));
     } catch (e) {
       print('FCM TOKEN NOT AVAILABLE: $e');
     }
@@ -47,7 +47,10 @@ class AuthService {
     String? apnToken;
 
     if (Platform.isIOS) {
-      apnToken = await messaging.getAPNSToken();
+      try {
+        apnToken = await messaging.getAPNSToken()
+            .timeout(const Duration(seconds: 4));
+      } catch (_) { /* APNs may not be ready at first login. */ }
     }
 
     print('================ LOGIN FCM ================');
@@ -99,6 +102,34 @@ class AuthService {
     );
 
     return model;
+  }
+
+
+  /// Registration screens may not have an FCM token when constructing their
+  /// form. Capture a fresh token once before submitting, bounded so an AOSP
+  /// emulator with no Google Play Services cannot hold up account creation.
+  Future<void> _attachRegistrationPushTokens(FormData form) async {
+    String? fcm;
+    String? apn;
+    try {
+      fcm = await FirebaseMessaging.instance.getToken()
+          .timeout(const Duration(seconds: 4));
+    } catch (_) { /* Push is optional for registration. */ }
+    if (Platform.isIOS) {
+      try {
+        apn = await FirebaseMessaging.instance.getAPNSToken()
+            .timeout(const Duration(seconds: 4));
+      } catch (_) { /* APNs token not issued yet. */ }
+    }
+    void replaceIfPresent(String name, String? value) {
+      if (value == null || value.trim().isEmpty) return;
+      form.fields.removeWhere((entry) => entry.key == name);
+      form.fields.add(MapEntry(name, value.trim()));
+    }
+    replaceIfPresent('fcm_token', fcm);
+    replaceIfPresent('apn_token', apn);
+    form.fields.removeWhere((entry) => entry.key == 'device_type');
+    form.fields.add(MapEntry('device_type', Platform.isIOS ? 'ios' : 'android'));
   }
 
   // ==========================================================================
@@ -554,6 +585,7 @@ class AuthService {
     // API REQUEST
     // ========================================================================
 
+    await _attachRegistrationPushTokens(formData);
     return apiClient.post(
       ApiEndpoints.pilotRegister,
       data:
@@ -763,6 +795,7 @@ class AuthService {
       formData,
     );
 
+    await _attachRegistrationPushTokens(formData);
     return apiClient.post(
       ApiEndpoints.companyRegister,
       data:
@@ -837,20 +870,10 @@ class AuthService {
       '================ $type FORM DATA FIELDS ================',
     );
 
-    for (final field
-    in formData.fields) {
-      if (field.key ==
-          'password' ||
-          field.key ==
-              'password_confirmation') {
-        print(
-          '${field.key} = ********',
-        );
-      } else {
-        print(
-          '${field.key} = ${field.value}',
-        );
-      }
+    // Registration forms contain private identity, email and device tokens.
+    // Log only field names, never sensitive values, even in debug builds.
+    for (final field in formData.fields) {
+      print('${field.key} = [redacted]');
     }
 
     print(

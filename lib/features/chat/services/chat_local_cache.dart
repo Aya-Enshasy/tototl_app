@@ -121,6 +121,7 @@ class ChatLocalCache {
         'text': m.text,
         'sentAt': m.sentAt,
         'type': m.type,
+        'event': m.event?.toJson(),
         'mimeType': m.mimeType,
         'fileName': m.fileName,
         'fileSize': m.fileSize,
@@ -156,6 +157,7 @@ class ChatLocalCache {
           partnerName: '${m['partnerName'] ?? ''}',
           partnerPhotoUrl: '${m['partnerPhotoUrl'] ?? ''}',
           lastMessage: '${m['lastMessage'] ?? ''}',
+          lastMessageEvent: ChatContractEvent.fromApi(m['lastMessageEvent']),
           lastMessageAt: _positiveInt(m['lastMessageAt']) ?? 0,
           lastSenderId: '${m['lastSenderId'] ?? ''}',
           realtimeChannel: '${m['realtimeChannel'] ?? ''}',
@@ -194,6 +196,7 @@ class ChatLocalCache {
         'partnerName': m.partnerName,
         'partnerPhotoUrl': m.partnerPhotoUrl,
         'lastMessage': m.lastMessage,
+        'lastMessageEvent': m.lastMessageEvent?.toJson(),
         'lastMessageAt': m.lastMessageAt,
         'lastSenderId': m.lastSenderId,
         'realtimeChannel': m.realtimeChannel,
@@ -229,6 +232,7 @@ class ChatLocalCache {
         partnerPhotoUrl: previous.partnerPhotoUrl.isEmpty
             ? partnerPhotoUrl : previous.partnerPhotoUrl,
         lastMessage: previous.lastMessage,
+        lastMessageEvent: previous.lastMessageEvent,
         lastMessageAt: previous.lastMessageAt,
         lastSenderId: previous.lastSenderId,
         realtimeChannel: previous.realtimeChannel.isEmpty
@@ -264,6 +268,7 @@ class ChatLocalCache {
       partnerPhotoUrl: old.partnerPhotoUrl, realtimeChannel: old.realtimeChannel,
       lastMessage: message.isImage ? 'Photo' :
           (message.isFile ? 'Attachment' : message.text),
+      lastMessageEvent: message.event,
       lastMessageAt: message.sentAt, lastSenderId: message.senderId,
       unreadCount: old.unreadCount,
     ));

@@ -89,7 +89,7 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         locale: locale,
-        supportedLocales: const [Locale('en'), Locale('ar'), Locale('de')],
+        supportedLocales: const [Locale('en'), Locale('ar'), Locale('es', 'MX')],
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

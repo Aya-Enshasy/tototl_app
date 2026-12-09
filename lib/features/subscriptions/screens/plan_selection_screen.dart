@@ -810,9 +810,8 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
           if (current.cancelAtPeriodEnd) ...[
             const SizedBox(height: 7),
             Text(
-              AppLanguage.locale.value.languageCode == 'ar'
-                  ? 'التجديد التلقائي متوقف، والمزايا مستمرة لحد نهاية الفترة المدفوعة.'
-                  : 'Auto-renewal is off. Benefits remain active through the paid period.',
+              AppLanguage.bilingual('Auto-renewal is off. Benefits remain active through the paid period.',
+                'التجديد التلقائي متوقف، والمزايا مستمرة لحد نهاية الفترة المدفوعة.'),
               style: const TextStyle(fontSize: 11, color: primary,
                   fontWeight: FontWeight.w700),
             ),
@@ -820,7 +819,7 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
           const SizedBox(height: 8),
 
           Text(
-            'Job postings: $jobLimit',
+            AppLanguage.text('Job postings: $jobLimit'),
             style: const TextStyle(
               fontSize: 10.5,
               color: muted,
@@ -830,12 +829,23 @@ class _PlanSelectionScreenState extends State<PlanSelectionScreen> {
           const SizedBox(height: 3),
 
           Text(
-            'Pilot applications: $applicationLimit',
+            AppLanguage.text('Pilot applications: $applicationLimit'),
             style: const TextStyle(
               fontSize: 10.5,
               color: muted,
             ),
           ),
+          if (_entitlements.usage.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(AppLanguage.text('Current usage'), style: TextStyle(fontSize: 11,
+                color: dark, fontWeight: FontWeight.w700)),
+            for (final entry in _entitlements.usage.entries)
+              Padding(padding: const EdgeInsets.only(top: 3),
+                child: Text('${entry.key.replaceAll('_', ' ')}: '
+                    '${entry.value['used'] ?? '—'} / ${entry.value['limit'] ?? 'Unlimited'}'
+                    '${entry.value['resets_at'] == null ? '' : ' · resets ${entry.value['resets_at']}'}',
+                  style: const TextStyle(fontSize: 10.2, color: muted))),
+          ],
         ],
       ),
     );

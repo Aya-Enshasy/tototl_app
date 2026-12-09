@@ -20,6 +20,9 @@ import '../models/chat_conversation.dart';
 import '../services/chat_api_service.dart';
 import '../services/chat_local_cache.dart';
 import '../services/chat_realtime_service.dart';
+import '../../../core/storage/user_session_storage.dart';
+import '../../company/screens/contract/company_contract_detail_screen.dart';
+import '../../pilot/screens/contract/pilot_contract_detail_screen.dart';
 
 String _tr(String text) => AppLanguage.text(text);
 
@@ -340,6 +343,20 @@ class _ChatScreenState extends State<ChatScreen>
         onTap: () => Navigator.pop(ctx, value),
       );
 
+  Future<void> _openEventContract(ChatMessage message) async {
+    final id = message.event?.contractId;
+    if (id == null || id <= 0 || !mounted) return;
+    final role = (await UserSessionStorage.getRole())?.toLowerCase();
+    if (!mounted) return;
+    if (role == 'company') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => CompanyContractDetailScreen(contractId: id)));
+    } else if (role == 'pilot') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PilotContractDetailScreen(contractId: id)));
+    }
+  }
+
   Future<void> _openAttachment(ChatMessage msg) async {
     final chat = _chat;
     if (chat == null || msg.deleted || !msg.isServerMessage || msg.isImage) return;
@@ -562,10 +579,11 @@ class _ChatScreenState extends State<ChatScreen>
           message: message, mine: mine,
           isRead: isRead, delivered: delivered,
           onRetry: () => chat.retry(message.clientId ?? ''),
-          onOpen: () => _openAttachment(message),
+          onOpen: () => message.isContractEvent
+              ? _openEventContract(message) : _openAttachment(message),
           resolveImage: () => chat.mediaLink(message),
-          onActions: () => message.isPending
-              ? _draftActions(message) : _actions(message),
+          onActions: () => message.isContractEvent ? null :
+              (message.isPending ? _draftActions(message) : _actions(message)),
         ),
         ]);
       },
@@ -638,10 +656,23 @@ class _MessageTile extends StatelessWidget {
             color: const Color(0xFFE8EFF2),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Padding(padding: const EdgeInsets.all(10),
-            child: Text(message.text.isEmpty ? _tr('Contract update') : message.text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: AppColors.navy))),
+          child: InkWell(
+            onTap: message.event == null ? null : onOpen,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(padding: const EdgeInsets.all(10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(message.event?.localized(message.text,
+                    language: AppLanguage.locale.value.languageCode) ??
+                    (message.text.isEmpty ? _tr('Contract update') : message.text),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: AppColors.navy))),
+                if (message.event != null) ...[
+                  const SizedBox(width: 5),
+                  const Icon(Icons.open_in_new, size: 13,
+                      color: AppColors.logoTurquoiseDark),
+                ],
+              ])),
+          ),
         ),
       ));
     }

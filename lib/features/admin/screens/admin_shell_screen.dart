@@ -19,6 +19,7 @@ import 'admin_workspace_screen.dart';
 import 'admin_legal_identity_screen.dart';
 import 'admin_withdrawals_screen.dart';
 import 'admin_finance_screen.dart';
+import 'admin_platform_screen.dart';
 
 class AdminShellScreen extends StatefulWidget {
   const AdminShellScreen({
@@ -149,23 +150,28 @@ class _AdminShellScreenState
                 alignment: AlignmentDirectional.centerEnd,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(
-                    tooltip: AppLanguage.locale.value.languageCode == 'ar'
-                        ? 'المركز المالي للأدمن' : 'Finance center',
+                    tooltip: AppLanguage.bilingual('Platform administration', 'إدارة المنصة'),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const AdminPlatformScreen(),
+                    )),
+                    icon: const Icon(Icons.dashboard_customize_outlined),
+                  ),
+                  IconButton(
+                    tooltip: AppLanguage.bilingual('Finance center', 'المركز المالي للأدمن'),
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const AdminFinanceScreen(),
                     )),
                     icon: const Icon(Icons.account_balance_rounded),
                   ),
                   IconButton(
-                    tooltip: AppLanguage.locale.value.languageCode == 'ar'
-                        ? 'طلبات سحب رصيد الطيارين' : 'Pilot withdrawals',
+                    tooltip: AppLanguage.bilingual('Pilot withdrawals', 'طلبات سحب رصيد الطيارين'),
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const AdminWithdrawalsScreen(),
                     )),
                     icon: const Icon(Icons.account_balance_wallet_outlined),
                   ),
                   IconButton(
-                    tooltip: AppLanguage.locale.value.languageCode == 'ar' ? 'طلبات الهوية القانونية' : 'Legal Identity Approvals',
+                    tooltip: AppLanguage.bilingual('Legal Identity Approvals', 'طلبات الهوية القانونية'),
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const AdminLegalIdentityScreen(),
                     )),

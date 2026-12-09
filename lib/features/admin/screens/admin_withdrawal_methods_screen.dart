@@ -7,7 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../services/admin_finance_service.dart';
 import '../widgets/admin_design.dart';
 
-String _tr(String en, String ar) => AppLanguage.locale.value.languageCode == 'ar' ? ar : en;
+String _tr(String en, String ar) => AppLanguage.bilingual(en, ar);
 
 class AdminWithdrawalMethodsScreen extends StatefulWidget {
   const AdminWithdrawalMethodsScreen({super.key});

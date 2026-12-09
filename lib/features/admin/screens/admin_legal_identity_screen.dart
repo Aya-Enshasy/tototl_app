@@ -18,7 +18,7 @@ class _AdminLegalIdentityScreenState extends State<AdminLegalIdentityScreen> {
   int? busyId;
   String? error;
 
-  String tr(String en, String ar) => AppLanguage.locale.value.languageCode == 'ar' ? ar : en;
+  String tr(String en, String ar) => AppLanguage.bilingual(en, ar);
 
   @override
   void initState() { super.initState(); _load(); }

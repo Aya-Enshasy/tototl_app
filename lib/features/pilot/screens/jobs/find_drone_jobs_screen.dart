@@ -651,7 +651,9 @@ class _FindDroneJobsScreenState extends State<FindDroneJobsScreen>
     return Row(
       children: [
         Text(
-          '$count jobs found',
+          _controller.hiddenByPlan > 0
+              ? '$count jobs · ${_controller.hiddenByPlan} more with a higher plan'
+              : '$count jobs found',
           style: const TextStyle(
             color: Color(0xFF0A2D46),
             fontSize: 11.2,
